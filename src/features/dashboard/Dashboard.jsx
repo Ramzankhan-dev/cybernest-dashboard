@@ -42,7 +42,9 @@ import { getAuditLogs } from "../audit/auditService";
 import { getDeviceRequests } from "../notifications/notificationService";
 import { countUnseenRequests, markRequestsSeen } from "../../utils/requestsSeen";
 
-export function DashboardOverview({ token, user, onNavigate }) {
+export function DashboardOverview({ token, user, onNavigate, onOpenDevicesWithStatus }) {
+  // Online / Offline cards open the device cards with that status filter.
+  const openStatus = (status) => (onOpenDevicesWithStatus ? onOpenDevicesWithStatus(status) : onNavigate("devices"));
   const [summary, setSummary] = useState(null);
   const [charts, setCharts] = useState(null);
   const [activity, setActivity] = useState([]);
@@ -149,8 +151,8 @@ export function DashboardOverview({ token, user, onNavigate }) {
 
       <div className="kpi-grid">
         <KpiCard label="Total Devices" value={summary.total_devices} icon={IconSmartphone} tone="violet" onClick={() => onNavigate("devices")} />
-        <KpiCard label="Online Devices" value={summary.online_devices} icon={IconWifi} tone="mint" hint={onlinePct != null ? `${onlinePct}% of fleet` : null} onClick={() => onNavigate("devices")} />
-        <KpiCard label="Offline Devices" value={summary.offline_devices} icon={IconWifiOff} tone="rose" hint={offlinePct != null ? `${offlinePct}% of fleet` : null} onClick={() => onNavigate("devices")} />
+        <KpiCard label="Online Devices" value={summary.online_devices} icon={IconWifi} tone="mint" hint={onlinePct != null ? `${onlinePct}% of fleet` : null} onClick={() => openStatus("online")} />
+        <KpiCard label="Offline Devices" value={summary.offline_devices} icon={IconWifiOff} tone="rose" hint={offlinePct != null ? `${offlinePct}% of fleet` : null} onClick={() => openStatus("offline")} />
         {isSA ? (
           <>
             <KpiCard label="Organizations" value={summary.total_organizations} icon={IconBuilding} tone="cyan" onClick={() => onNavigate("org")} />

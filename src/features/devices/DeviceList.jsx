@@ -5,7 +5,6 @@ import { RefreshButton } from "../../components/common/RefreshButton";
 import { DeviceCard } from "./DeviceCard";
 import { DeviceDetailsView } from "./DeviceDetails";
 import { generateEnrollmentToken, getDevices } from "./deviceService";
-import { PreApprovedDevicesModal } from "./PreApprovedDevices";
 import { getPreApprovedDevices } from "./preApprovedService";
 import {
   createEnrollmentProfile,
@@ -33,7 +32,6 @@ export function DevicesCardListView({ token, policies, organizationId, departmen
   const [preApproved, setPreApproved] = useState([]); // available pre-approved devices (QR dropdown)
   const [selectedPreApprovedId, setSelectedPreApprovedId] = useState("");
   const [generatedFor, setGeneratedFor] = useState(null);
-  const [showPreApproved, setShowPreApproved] = useState(false);
 
   function load(searchOverride) {
     setLoading(true);
@@ -66,6 +64,10 @@ export function DevicesCardListView({ token, policies, organizationId, departmen
 
   async function handleGenerateToken(e) {
     e.preventDefault();
+    if (!selectedPreApprovedId) {
+      showToast("Select a pre-assigned device first", true);
+      return;
+    }
     try {
       const data = await generateEnrollmentToken(token, newDeviceName, selectedProfileId || null, departmentId || null, selectedPreApprovedId || null);
       const bound = preApproved.find((d) => String(d.id) === String(selectedPreApprovedId));
@@ -80,16 +82,29 @@ export function DevicesCardListView({ token, policies, organizationId, departmen
     }
   }
 
+  // Token expiry hours: whole number, 1 or more. Negative / 0 are clamped to 1;
+  // an emptied field is allowed while typing and falls back to 24.
+  function handleExpiryChange(value) {
+    if (value === "") { setNewProfileExpiry(""); return; }
+    const n = Math.floor(Number(value));
+    setNewProfileExpiry(Number.isFinite(n) && n >= 1 ? n : 1);
+  }
+
   async function handleCreateProfile(e) {
     e.preventDefault();
     if (!newProfileName.trim()) return;
+    const expiry = newProfileExpiry === "" ? 24 : Number(newProfileExpiry);
+    if (!Number.isInteger(expiry) || expiry < 1) {
+      showToast("Token expiry must be a whole number of hours, 1 or more", true);
+      return;
+    }
     try {
       await createEnrollmentProfile(token, {
         name: newProfileName.trim(),
         organization_id: organizationId,
         default_policy_id: newProfilePolicyId || null,
         default_department_id: departmentId === "unassigned" ? null : departmentId,
-        token_expiry_hours: newProfileExpiry,
+        token_expiry_hours: expiry,
         require_employee_login: newProfileRequireLogin,
       });
       setNewProfileName(""); setNewProfilePolicyId(""); setNewProfileExpiry(24); setNewProfileRequireLogin(false); setShowProfileForm(false);
@@ -135,12 +150,11 @@ export function DevicesCardListView({ token, policies, organizationId, departmen
               <option value="">No enrollment profile (24h token)</option>
               {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-            <select value={selectedPreApprovedId} onChange={(e) => setSelectedPreApprovedId(e.target.value)} title="Select Device">
-              <option value="">Select Device (any phone — no hardware check)</option>
+            <select value={selectedPreApprovedId} onChange={(e) => setSelectedPreApprovedId(e.target.value)} title="Select Pre-Assigned Device" required>
+              <option value="" disabled>{preApproved.length ? "Select Pre-Assigned Device" : "No pre-assigned devices available"}</option>
               {preApproved.map((d) => <option key={d.id} value={d.id}>{d.device_name}</option>)}
             </select>
-            <button type="submit">+ Bulk Enroll</button>
-            <button type="button" className="ghost-dark" onClick={() => setShowPreApproved(true)}>Pre-Approved Devices</button>
+            <button type="submit" disabled={!selectedPreApprovedId} title={selectedPreApprovedId ? "" : "Select a pre-assigned device first"}>+ Bulk Enroll</button>
             <button type="button" className="ghost-dark" onClick={() => setShowProfileForm(!showProfileForm)}>
               {showProfileForm ? "Cancel" : "+ New Profile"}
             </button>
@@ -153,7 +167,18 @@ export function DevicesCardListView({ token, policies, organizationId, departmen
                 <option value="">No default policy</option>
                 {policies.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
-              <input type="number" placeholder="Token expiry (hours)" value={newProfileExpiry} onChange={(e) => setNewProfileExpiry(e.target.value)} style={{ width: "140px" }} />
+              <input
+                type="number"
+                min={1}
+                step={1}
+                placeholder="Token expiry (hours)"
+                title="Token expiry (hours)"
+                value={newProfileExpiry}
+                onKeyDown={(e) => { if (["-", "+", "e", "E", ".", ","].includes(e.key)) e.preventDefault(); }}
+                onChange={(e) => handleExpiryChange(e.target.value)}
+                onBlur={() => { if (newProfileExpiry === "") setNewProfileExpiry(24); }}
+                style={{ width: "140px" }}
+              />
               <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.82rem" }}>
                 <input type="checkbox" checked={newProfileRequireLogin} onChange={(e) => setNewProfileRequireLogin(e.target.checked)} />
                 Require Employee Login (SRS-A04)
@@ -188,14 +213,6 @@ export function DevicesCardListView({ token, policies, organizationId, departmen
             </div>
           )}
         </div>
-      )}
-
-      {showPreApproved && (
-        <PreApprovedDevicesModal
-          token={token}
-          showToast={showToast}
-          onClose={() => { setShowPreApproved(false); loadPreApproved(); }}
-        />
       )}
 
       <form onSubmit={(e) => { e.preventDefault(); load(); }} className="policy-form" style={{ marginBottom: "1rem" }}>
