@@ -6,6 +6,7 @@ import { getDepartments } from "../departments/departmentService";
 import { getAllOrganizations } from "../organizations/organizationService";
 import { DevicesCardListView } from "./DeviceList";
 import { getDevices } from "./deviceService";
+import { PreApprovedDevicesModal } from "./PreApprovedDevices";
 
 export function DevicesDeptCardsView({ token, policies, organizationId, onBack, showToast, user }) {
   const [departments, setDepartments] = useState([]);
@@ -13,6 +14,8 @@ export function DevicesDeptCardsView({ token, policies, organizationId, onBack, 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedDept, setSelectedDept] = useState(null);
+  const [showPreApproved, setShowPreApproved] = useState(false);
+  const isOrgAdmin = user?.role === "OrganizationAdmin" && !user?.is_super_admin;
 
   function load() {
     return Promise.all([
@@ -49,9 +52,13 @@ export function DevicesDeptCardsView({ token, policies, organizationId, onBack, 
         <h2 style={{ border: "none", margin: 0 }}>Devices — Select a Department</h2>
         <div style={{ display: "flex", gap: "0.5rem" }}>
           <RefreshButton onRefresh={() => load()} />
+          {isOrgAdmin && <button className="ghost-dark" onClick={() => setShowPreApproved(true)}>Pre-Approved Devices</button>}
           {onBack && <button className="ghost-dark" onClick={onBack}>← Back to Organizations</button>}
         </div>
       </div>
+      {showPreApproved && (
+        <PreApprovedDevicesModal token={token} showToast={showToast} onClose={() => setShowPreApproved(false)} />
+      )}
       {loading && <p>Loading...</p>}
       {error && <p className="error-text">{error}</p>}
       <div className="report-grid">

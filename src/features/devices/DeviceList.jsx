@@ -5,6 +5,8 @@ import { RefreshButton } from "../../components/common/RefreshButton";
 import { DeviceCard } from "./DeviceCard";
 import { DeviceDetailsView } from "./DeviceDetails";
 import { generateEnrollmentToken, getDevices } from "./deviceService";
+import { PreApprovedDevicesModal } from "./PreApprovedDevices";
+import { getPreApprovedDevices } from "./preApprovedService";
 import {
   createEnrollmentProfile,
   deleteEnrollmentProfile,
@@ -28,6 +30,10 @@ export function DevicesCardListView({ token, policies, organizationId, departmen
   const [newProfilePolicyId, setNewProfilePolicyId] = useState("");
   const [newProfileExpiry, setNewProfileExpiry] = useState(24);
   const [newProfileRequireLogin, setNewProfileRequireLogin] = useState(false);
+  const [preApproved, setPreApproved] = useState([]); // available pre-approved devices (QR dropdown)
+  const [selectedPreApprovedId, setSelectedPreApprovedId] = useState("");
+  const [generatedFor, setGeneratedFor] = useState(null);
+  const [showPreApproved, setShowPreApproved] = useState(false);
 
   function load(searchOverride) {
     setLoading(true);
@@ -44,15 +50,31 @@ export function DevicesCardListView({ token, policies, organizationId, departmen
     getEnrollmentProfiles(token, organizationId).then(setProfiles).catch(() => {});
   }
 
-  useEffect(() => { load(); loadProfiles(); }, [organizationId, departmentId]);
+  // Only devices that are still available — an enrolled one disappears from the
+  // dropdown and comes back if its enrolled phone is removed.
+  function loadPreApproved() {
+    if (!canCreateDevices) return;
+    getPreApprovedDevices(token, "available")
+      .then((list) => {
+        setPreApproved(list);
+        setSelectedPreApprovedId((cur) => (cur && !list.some((d) => String(d.id) === String(cur)) ? "" : cur));
+      })
+      .catch(() => {});
+  }
+
+  useEffect(() => { load(); loadProfiles(); loadPreApproved(); }, [organizationId, departmentId]);
 
   async function handleGenerateToken(e) {
     e.preventDefault();
     try {
-      const data = await generateEnrollmentToken(token, newDeviceName, selectedProfileId || null, departmentId || null);
+      const data = await generateEnrollmentToken(token, newDeviceName, selectedProfileId || null, departmentId || null, selectedPreApprovedId || null);
+      const bound = preApproved.find((d) => String(d.id) === String(selectedPreApprovedId));
       setGeneratedUid(data.device.device_uid);
+      setGeneratedFor(bound ? bound.device_name : null);
       setNewDeviceName("");
+      setSelectedPreApprovedId("");
       load();
+      loadPreApproved();
     } catch (err) {
       showToast(err.message, true);
     }
@@ -95,7 +117,7 @@ export function DevicesCardListView({ token, policies, organizationId, departmen
       <div className="dash-header-row">
         <h2 style={{ border: "none", margin: 0 }}>Devices — {departmentName}</h2>
         <div style={{ display: "flex", gap: "0.5rem" }}>
-          <RefreshButton onRefresh={() => load()} />
+          <RefreshButton onRefresh={() => { loadPreApproved(); return load(); }} />
           {onBack && <button className="ghost-dark" onClick={onBack}>← Back to Departments</button>}
         </div>
       </div>
@@ -113,7 +135,12 @@ export function DevicesCardListView({ token, policies, organizationId, departmen
               <option value="">No enrollment profile (24h token)</option>
               {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
+            <select value={selectedPreApprovedId} onChange={(e) => setSelectedPreApprovedId(e.target.value)} title="Select Device">
+              <option value="">Select Device (any phone — no hardware check)</option>
+              {preApproved.map((d) => <option key={d.id} value={d.id}>{d.device_name}</option>)}
+            </select>
             <button type="submit">+ Bulk Enroll</button>
+            <button type="button" className="ghost-dark" onClick={() => setShowPreApproved(true)}>Pre-Approved Devices</button>
             <button type="button" className="ghost-dark" onClick={() => setShowProfileForm(!showProfileForm)}>
               {showProfileForm ? "Cancel" : "+ New Profile"}
             </button>
@@ -152,11 +179,23 @@ export function DevicesCardListView({ token, policies, organizationId, departmen
 
           {generatedUid && (
             <div className="generated-code">
-              <p>Enrollment code: <span className="mono">{generatedUid}</span><br />Scan this QR in the CyberNest Agent app, or enter the code manually.</p>
+              <p>
+                Enrollment code: <span className="mono">{generatedUid}</span><br />
+                Scan this QR in the CyberNest Agent app, or enter the code manually.
+                {generatedFor && (<><br /><strong>Bound to {generatedFor}</strong> — only that phone (matching Serial Number / IMEI) can enroll with it.</>)}
+              </p>
               <img className="qr-image" src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${generatedUid}`} alt="Enrollment QR code" />
             </div>
           )}
         </div>
+      )}
+
+      {showPreApproved && (
+        <PreApprovedDevicesModal
+          token={token}
+          showToast={showToast}
+          onClose={() => { setShowPreApproved(false); loadPreApproved(); }}
+        />
       )}
 
       <form onSubmit={(e) => { e.preventDefault(); load(); }} className="policy-form" style={{ marginBottom: "1rem" }}>

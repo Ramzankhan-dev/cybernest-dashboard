@@ -51,11 +51,13 @@ export async function removeDevice(token, deviceUid) {
   return data;
 }
 
-export async function generateEnrollmentToken(token, employeeName, enrollmentProfileId = null, departmentId = null) {
+// preApprovedDeviceId (optional): binds the QR to a pre-approved company device —
+// only a phone with that Serial Number (and IMEI, if registered) can enroll with it.
+export async function generateEnrollmentToken(token, employeeName, enrollmentProfileId = null, departmentId = null, preApprovedDeviceId = null) {
   const res = await fetch(`${BASE_URL}/api/devices/generate-token`, {
     method: "POST",
     headers: authHeaders(token),
-    body: JSON.stringify({ employee_name: employeeName, enrollment_profile_id: enrollmentProfileId, department_id: departmentId }),
+    body: JSON.stringify({ employee_name: employeeName, enrollment_profile_id: enrollmentProfileId, department_id: departmentId, pre_approved_device_id: preApprovedDeviceId }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Failed to generate token");
