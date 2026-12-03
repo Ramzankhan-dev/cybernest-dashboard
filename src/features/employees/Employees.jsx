@@ -150,7 +150,7 @@ export function EmployeesView({ token, organizationId, onBack, user }) {
     else if (!emailVerified) errors.email = "* Please verify this email (Send Code, then enter the code)";
     if (!deptId) errors.deptId = "* Please select a department";
     if (role === "DepartmentManager" && !managerPassword.trim()) {
-      errors.managerPassword = "* Please set a password (min 8 characters, letters and numbers)";
+      errors.managerPassword = `* Please set a password (${PASSWORD_HINT.toLowerCase()})`;
     } else if (role === "DepartmentManager" && passwordRuleError(managerPassword.trim())) {
       errors.managerPassword = `* ${passwordRuleError(managerPassword.trim())}`;
     }

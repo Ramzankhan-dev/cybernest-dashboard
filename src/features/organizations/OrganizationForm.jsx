@@ -4,9 +4,9 @@ import { useState } from "react";
 import { IconX } from "../../components/icons";
 import { createOrganization, updateOrganization } from "./organizationService";
 import { EmailVerify } from "../../components/common/EmailVerify";
+import { PASSWORD_HINT, passwordRuleError } from "../../utils/passwordRules";
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
-const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 
 function EyeIcon({ off }) {
   return (
@@ -77,8 +77,8 @@ export function OrgFormModal({ initial, onClose, onSaved, token, isEdit }) {
         if (!(form.admin_name || "").trim()) errors.admin_name = "Admin name is required";
         if (!form.admin_password) {
           errors.admin_password = "Password is required";
-        } else if (!PASSWORD_REGEX.test(form.admin_password)) {
-          errors.admin_password = "Minimum 8 characters, with both letters and numbers";
+        } else if (passwordRuleError(form.admin_password)) {
+          errors.admin_password = passwordRuleError(form.admin_password);
         }
         if (!form.admin_confirm_password) {
           errors.admin_confirm_password = "Please confirm the password";
@@ -186,7 +186,7 @@ export function OrgFormModal({ initial, onClose, onSaved, token, isEdit }) {
               <PasswordInput value={form.admin_password} onChange={(e) => set("admin_password", e.target.value)} autoComplete="new-password" />
               {fieldErrors.admin_password && <p className="error-text" style={{ margin: "0.2rem 0 0" }}>{fieldErrors.admin_password}</p>}
               <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: "0.2rem 0 0" }}>
-                Minimum 8 characters, containing both letters and numbers.
+                {PASSWORD_HINT}.
               </p>
               <label>Confirm Admin Password</label>
               <PasswordInput value={form.admin_confirm_password} onChange={(e) => set("admin_confirm_password", e.target.value)} autoComplete="new-password" />

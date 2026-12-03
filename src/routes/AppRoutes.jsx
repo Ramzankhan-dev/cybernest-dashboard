@@ -19,8 +19,15 @@ import { ProfileView } from "../features/profile/Profile";
 import { ReportsView } from "../features/reports/Reports";
 import { SuperAdminReportsView } from "../features/reports/SuperAdminReports";
 import { SettingsView } from "../features/settings/Settings";
+import { getVisibleNavItems } from "../config/navigation";
 
-export default function AppRoutes({ page, setPage, token, user, devices, policies, loadPolicies, refreshShared, showToast }) {
+export default function AppRoutes({ page: requestedPage, setPage, token, user, devices, policies, loadPolicies, refreshShared, showToast }) {
+  // A page the user's role may not see (e.g. typed into the URL or left in the
+  // browser history from another account) falls back to the Dashboard.
+  // The backend enforces the same rules; this just keeps the UI consistent.
+  const allowedPages = getVisibleNavItems(user).map((item) => item.key);
+  const page = allowedPages.includes(requestedPage) ? requestedPage : "overview";
+
   return (
     <main>
       {page === "overview" && <DashboardOverview token={token} user={user} onNavigate={setPage} />}

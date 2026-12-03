@@ -1,6 +1,11 @@
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { formatDateTime } from "./dateFormat";
+
+// jsPDF (+ html2canvas/dompurify it pulls in) is ~600 KB, so it is loaded only
+// when someone actually exports a PDF instead of with every page load.
+async function loadPdfLibs() {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
+  return { jsPDF, autoTable };
+}
 
 // Downloads a CSV file (opens directly in Excel/Sheets) built from a
 // simple array-of-arrays table, with the first row as headers.
@@ -31,7 +36,8 @@ export function exportToCSV(filename, headers, rows) {
 // Landscape; each column is sized to its longest word/value (long free text
 // is capped and wraps at spaces) so headers and values never break mid-word.
 // If the columns need more than A4 landscape, the page widens to fit.
-export function exportToPDF(filename, title, headers, rows) {
+export async function exportToPDF(filename, title, headers, rows) {
+  const { jsPDF, autoTable } = await loadPdfLibs();
   const FONT = 8;
   const PAD = 3;
   const MARGIN = 14;
