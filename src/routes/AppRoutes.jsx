@@ -15,6 +15,7 @@ import { EmployeesOrgCardsView, EmployeesView } from "../features/employees/Empl
 import { NotificationCenterView } from "../features/notifications/Notifications";
 import { OrganizationView, OrganizationsAdminView } from "../features/organizations/Organizations";
 import { PoliciesOrgCardsView, PoliciesPageView } from "../features/policies/Policies";
+import { PolicyTemplatesView } from "../features/policyTemplates/PolicyTemplates";
 import { ProfileView } from "../features/profile/Profile";
 import { ReportsView } from "../features/reports/Reports";
 import { SuperAdminReportsView } from "../features/reports/SuperAdminReports";
@@ -31,7 +32,8 @@ export default function AppRoutes({ page: requestedPage, setPage, token, user, d
   return (
     <main>
       {page === "overview" && <DashboardOverview token={token} user={user} onNavigate={setPage} />}
-      {page === "org" && (user.is_super_admin ? <OrganizationsAdminView token={token} /> : <OrganizationView token={token} />)}
+      {page === "org" && (user.is_super_admin ? <OrganizationsAdminView token={token} showToast={showToast} /> : <OrganizationView token={token} />)}
+      {page === "templates" && user.is_super_admin && <PolicyTemplatesView token={token} showToast={showToast} />}
       {page === "departments" && (user.is_super_admin
         ? <DepartmentsOrgCardsView token={token} policies={policies} />
         : <DepartmentsView token={token} policies={policies} user={user} />)}

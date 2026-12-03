@@ -10,7 +10,7 @@ import {
   setOrganizationStatus,
 } from "./organizationService";
 
-export function OrganizationsAdminView({ token }) {
+export function OrganizationsAdminView({ token, showToast }) {
   const [orgs, setOrgs] = useState([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
@@ -129,6 +129,7 @@ export function OrganizationsAdminView({ token }) {
                   <tr><td>Employees</td><td style={{ textAlign: "right" }}>{org.employee_count}</td></tr>
                   <tr><td>Devices</td><td style={{ textAlign: "right" }}>{org.device_count}</td></tr>
                   <tr><td>Admin</td><td style={{ textAlign: "right" }}>{org.admin_name || "—"}</td></tr>
+                  <tr><td>Policy Template</td><td style={{ textAlign: "right" }}>{org.policy_template_name ? `${org.policy_template_name} (${org.policy_template_code})` : "—"}</td></tr>
                 </tbody>
               </table></div>
               <div className="actions">
@@ -159,7 +160,7 @@ export function OrganizationsAdminView({ token }) {
           isEdit={!!editingOrg}
           token={token}
           onClose={() => setShowModal(false)}
-          onSaved={() => { setShowModal(false); load(); }}
+          onSaved={(message) => { setShowModal(false); if (message && showToast) showToast(message); load(); }}
         />
       )}
     </section>

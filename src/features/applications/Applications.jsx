@@ -16,6 +16,8 @@ import {
 } from "./applicationService";
 import { formatDate, formatDateTime } from "../../utils/dateFormat";
 
+const TEMPLATE_LOCK_HINT = "Managed by your organization's Policy Template — only the Super Admin can change or remove it";
+
 export function ApplicationsView({ token, organizationId, showToast }) {
   const [apps, setApps] = useState([]);
   const [stats, setStats] = useState(null);
@@ -135,17 +137,35 @@ export function ApplicationsView({ token, organizationId, showToast }) {
                 <td className="mono" style={{ fontSize: "0.75rem" }}>{a.package_name}</td>
                 <td>{a.version || "—"}</td>
                 <td>{a.category}</td>
-                <td>{a.install_type}</td>
+                <td>
+                  {a.install_type}
+                  {a.template_app_id && (
+                    <div style={{ fontSize: "0.68rem", color: "var(--text-muted)" }} title="Managed by a Super Admin Policy Template">
+                      🔒 Template: {a.template_name || "Policy Template"}
+                    </div>
+                  )}
+                </td>
                 <td>{a.package_id ? `${(a.file_size_bytes / 1024 / 1024).toFixed(1)} MB · ${formatDate(a.apk_uploaded_at)}` : "No APK"}</td>
                 <td>{a.assigned_devices_count}</td>
                 <td>{a.installed_count}</td>
                 <td><span className={`badge ${a.status === "active" ? "active" : "suspended"}`}>{a.status === "active" ? "Allowed" : "Blocked"}</span></td>
                 <td className="actions">
                   <button disabled={!a.package_id} title={a.package_id ? "" : "No APK uploaded — edit and attach one"} onClick={() => setInstallingApp(a)}>Install to Device</button>
-                  <button onClick={() => { setEditingApp(a); setShowFormModal(true); }}>Edit</button>
-                  <button onClick={() => setAssigningApp(a)}>Assign</button>
-                  <button onClick={() => handleToggleBlock(a)}>{a.status === "active" ? "Block" : "Unblock"}</button>
-                  <button className="danger" onClick={() => setDeletingApp(a)}>Delete</button>
+                  {a.template_app_id ? (
+                    <>
+                      <button disabled title={TEMPLATE_LOCK_HINT}>Edit</button>
+                      <button onClick={() => setAssigningApp(a)}>Assign</button>
+                      <button disabled title={TEMPLATE_LOCK_HINT}>Block</button>
+                      <button className="danger" disabled title={TEMPLATE_LOCK_HINT}>Delete</button>
+                    </>
+                  ) : (
+                    <>
+                      <button onClick={() => { setEditingApp(a); setShowFormModal(true); }}>Edit</button>
+                      <button onClick={() => setAssigningApp(a)}>Assign</button>
+                      <button onClick={() => handleToggleBlock(a)}>{a.status === "active" ? "Block" : "Unblock"}</button>
+                      <button className="danger" onClick={() => setDeletingApp(a)}>Delete</button>
+                    </>
+                  )}
                 </td>
               </tr>
             ))}

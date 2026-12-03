@@ -27,6 +27,7 @@ import {
   IconLayers,
   IconLock,
   IconSliders,
+  IconFileText,
 } from "../components/icons";
 import { ROLES, getRoleName } from "./roles";
 
@@ -38,6 +39,7 @@ export function getNavItems(user) {
     { key: "employees", label: "Employees", icon: IconUsers, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
     { key: "devices", label: "Devices", icon: IconSmartphone, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
     { key: "policies", label: "Policies", icon: IconShieldCheck, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN] },
+    { key: "templates", label: "Policy Templates", icon: IconFileText, roles: [ROLES.SUPER_ADMIN] },
     { key: "activity", label: "Audit Logs", icon: IconScroll, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN] },
     { key: "critical", label: "Critical Security Events", icon: IconShieldAlert, roles: [ROLES.SUPER_ADMIN] },
     { key: "commands", label: "Commands", icon: IconZap, roles: [ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
@@ -61,7 +63,7 @@ export function getVisibleNavItems(user) {
 export const NAV_LAYOUT = [
   "overview",
   { id: "management", label: "Management", icon: IconLayers, children: ["org", "departments", "employees", "devices"] },
-  { id: "security", label: "Security", icon: IconLock, children: ["policies", "compliance", "alerts", "activity", "critical"] },
+  { id: "security", label: "Security", icon: IconLock, children: ["policies", "templates", "compliance", "alerts", "activity", "critical"] },
   { id: "operations", label: "Operations", icon: IconSliders, children: ["commands", "applications", "notifications"] },
   "reports",
   "profile",

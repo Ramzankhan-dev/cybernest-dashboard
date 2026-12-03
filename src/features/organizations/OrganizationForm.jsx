@@ -1,10 +1,11 @@
 // Modal: create / edit an organization (Super Admin).
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IconX } from "../../components/icons";
 import { createOrganization, updateOrganization } from "./organizationService";
 import { EmailVerify } from "../../components/common/EmailVerify";
 import { PASSWORD_HINT, passwordRuleError } from "../../utils/passwordRules";
+import { getPolicyTemplates } from "../policyTemplates/policyTemplateService";
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 
@@ -48,10 +49,18 @@ function PasswordInput({ value, onChange, placeholder, autoComplete }) {
 }
 
 export function OrgFormModal({ initial, onClose, onSaved, token, isEdit }) {
-  const [form, setForm] = useState(initial || {
-    name: "", code: "", industry: "", email: "", contact_number: "", country: "", city: "", address: "",
-    admin_name: "", admin_password: "", admin_confirm_password: "",
-  });
+  const [form, setForm] = useState(initial
+    ? { ...initial, policy_template_id: initial.policy_template_id ? String(initial.policy_template_id) : "" }
+    : {
+      name: "", code: "", industry: "", email: "", contact_number: "", country: "", city: "", address: "",
+      admin_name: "", admin_password: "", admin_confirm_password: "", policy_template_id: "",
+    });
+  const [templates, setTemplates] = useState([]);
+  const [templatesError, setTemplatesError] = useState("");
+
+  useEffect(() => {
+    getPolicyTemplates(token).then(setTemplates).catch((err) => setTemplatesError(err.message));
+  }, [token]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
@@ -98,14 +107,27 @@ export function OrgFormModal({ initial, onClose, onSaved, token, isEdit }) {
     setSaving(true);
     setError("");
     try {
-      const payload = { ...form, email: (form.email || "").trim() };
+      const payload = { ...form, email: (form.email || "").trim(), policy_template_id: form.policy_template_id || null };
       if (isEdit) {
+        const previous = initial.policy_template_id ? String(initial.policy_template_id) : "";
+        if (previous !== (form.policy_template_id || "")) {
+          const fromName = initial.policy_template_name || "the current template";
+          const toTemplate = templates.find((t) => String(t.id) === String(form.policy_template_id));
+          const msg = toTemplate
+            ? `Apply policy template "${toTemplate.name}" to ${initial.name}?\n\nIts ${toTemplate.app_count} app(s) will be installed as Locked on all of this organization's devices` +
+              (previous ? `, and apps from ${fromName} that are not in the new template will be uninstalled.` : ".")
+            : `Remove ${fromName} from ${initial.name}?\n\nIts apps will be removed from this organization and uninstalled from all of its devices.`;
+          if (!window.confirm(msg)) { setSaving(false); return; }
+        } else {
+          delete payload.policy_template_id; // unchanged — don't re-sync
+        }
         delete payload.email; // email is locked after creation
-        await updateOrganization(token, initial.id, payload);
+        const data = await updateOrganization(token, initial.id, payload);
+        onSaved(data && data.message);
       } else {
-        await createOrganization(token, payload);
+        const data = await createOrganization(token, payload);
+        onSaved(data && data.message);
       }
-      onSaved();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -173,6 +195,20 @@ export function OrgFormModal({ initial, onClose, onSaved, token, isEdit }) {
 
           <label>Address</label>
           <input type="text" value={form.address} onChange={(e) => set("address", e.target.value)} />
+
+          <label>Policy Template</label>
+          <select value={form.policy_template_id || ""} onChange={(e) => set("policy_template_id", e.target.value)}>
+            <option value="">No Policy Template</option>
+            {templates.map((t) => (
+              <option key={t.id} value={String(t.id)}>
+                {t.name} ({t.code}) — {t.app_count} app{t.app_count === 1 ? "" : "s"}
+              </option>
+            ))}
+          </select>
+          {templatesError && <p className="error-text" style={{ margin: "0.2rem 0 0" }}>{templatesError}</p>}
+          <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: "0.2rem 0 0" }}>
+            The template's apps are added to this organization as Locked applications and installed on all of its devices.
+          </p>
 
           {!isEdit && (
             <>
