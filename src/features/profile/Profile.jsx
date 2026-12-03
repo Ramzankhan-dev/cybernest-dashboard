@@ -1,9 +1,8 @@
-// Admin profile: change password, API keys, appearance.
+// Admin profile: change password, appearance.
 
-import { useEffect, useState } from "react";
-import { RefreshButton } from "../../components/common/RefreshButton";
+import { useState } from "react";
 import { ThemeSegmented } from "../../components/common/ThemeToggle";
-import { changePassword, generateApiKey, getApiKeys } from "./profileService";
+import { changePassword } from "./profileService";
 
 export function ProfileView({ token, user }) {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -11,18 +10,6 @@ export function ProfileView({ token, user }) {
   const [pwSaving, setPwSaving] = useState(false);
   const [pwMessage, setPwMessage] = useState("");
   const [pwError, setPwError] = useState("");
-
-  const [apiKeys, setApiKeys] = useState([]);
-  const [newKey, setNewKey] = useState(null);
-  const [keyLoading, setKeyLoading] = useState(false);
-
-  function loadKeys() {
-    return getApiKeys(token).then(setApiKeys).catch(() => {});
-  }
-
-  useEffect(() => {
-    loadKeys();
-  }, []);
 
   async function handleChangePassword(e) {
     e.preventDefault();
@@ -41,24 +28,10 @@ export function ProfileView({ token, user }) {
     }
   }
 
-  async function handleGenerateKey() {
-    setKeyLoading(true);
-    try {
-      const data = await generateApiKey(token);
-      setNewKey(data.key);
-      loadKeys();
-    } catch (err) {
-      // silently ignore, keys list stays as-is
-    } finally {
-      setKeyLoading(false);
-    }
-  }
-
   return (
     <section>
       <div className="dash-header-row">
         <h2 style={{ border: "none", margin: 0 }}>Admin profile</h2>
-        <RefreshButton onRefresh={loadKeys} />
       </div>
       <p style={{ marginBottom: "1.2rem", fontSize: "0.9rem" }}>
         <strong>{user.name}</strong> — <span className="mono">{user.email}</span>
