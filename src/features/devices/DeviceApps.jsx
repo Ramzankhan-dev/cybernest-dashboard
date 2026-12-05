@@ -1,14 +1,36 @@
-// Device details -> Apps tab: installed apps with block / allow / uninstall.
+// Device details -> Apps tab: installed apps with block / unblock / uninstall,
+// filtered by All apps / Unblocked apps / Blocked apps (with counts).
 
 import { useEffect, useState } from "react";
 import { sendCommand } from "../commands/commandService";
 import { getInstalledApps } from "./deviceService";
+
+const APP_FILTERS = [
+  { key: "all", label: "All apps" },
+  { key: "unblocked", label: "Unblocked apps" },
+  { key: "blocked", label: "Blocked apps" },
+];
+
+const COUNT_TAG = {
+  marginLeft: "0.45rem",
+  minWidth: "1.4rem",
+  padding: "0.05rem 0.45rem",
+  borderRadius: "999px",
+  fontSize: "0.72rem",
+  fontWeight: 700,
+  background: "var(--surface-alt)",
+  border: "1px solid var(--border)",
+  color: "var(--text-muted)",
+  display: "inline-block",
+  textAlign: "center",
+};
 
 export function AppsPanel({ deviceUid, token, onClose, onCommandSent, embedded, readOnly }) {
   const [apps, setApps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(null);
   const [requesting, setRequesting] = useState(false);
+  const [filter, setFilter] = useState("all"); // all | unblocked | blocked
 
   function loadApps(silent = false) {
     if (!silent) setLoading(true);
@@ -55,6 +77,14 @@ export function AppsPanel({ deviceUid, token, onClose, onCommandSent, embedded, 
     }
   }
 
+  const isBlocked = (a) => a.status === "blocked";
+  const counts = {
+    all: apps.length,
+    unblocked: apps.filter((a) => !isBlocked(a)).length,
+    blocked: apps.filter(isBlocked).length,
+  };
+  const visibleApps = filter === "all" ? apps : apps.filter((a) => (filter === "blocked" ? isBlocked(a) : !isBlocked(a)));
+
   const body = (
     <>
       <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
@@ -64,22 +94,32 @@ export function AppsPanel({ deviceUid, token, onClose, onCommandSent, embedded, 
           </button>
         )}
         <button className="ghost-dark" onClick={() => loadApps()}>Refresh list</button>
-        {!loading && (
-          <span
-            title={`${apps.length} app(s) on this device`}
-            style={{ marginLeft: "auto", alignSelf: "center", fontSize: "0.8rem", fontWeight: 600, padding: "0.15rem 0.7rem", borderRadius: "999px", background: "var(--surface-alt)", border: "1px solid var(--border)", color: "var(--text-muted)" }}
-          >
-            Total apps: {apps.length}
-          </span>
-        )}
       </div>
+      {!loading && apps.length > 0 && (
+        <div className="tab-strip" style={{ marginBottom: "1rem" }}>
+          {APP_FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              className={`tab-btn ${filter === f.key ? "active" : ""}`}
+              onClick={() => setFilter(f.key)}
+            >
+              {f.label}
+              <span style={COUNT_TAG}>{counts[f.key]}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {loading && <p>Loading...</p>}
       {!loading && apps.length === 0 && (
         <p className="empty-state">
           No apps reported yet — click "Request update from device" first, wait a few seconds, then "Refresh list".
         </p>
       )}
-      {!loading && apps.length > 0 && (
+      {!loading && apps.length > 0 && visibleApps.length === 0 && (
+        <p className="empty-state">{filter === "blocked" ? "No blocked apps on this device." : "No unblocked apps on this device."}</p>
+      )}
+      {!loading && visibleApps.length > 0 && (
         <div className="table-scroll"><table>
           <thead>
             <tr>
@@ -90,7 +130,7 @@ export function AppsPanel({ deviceUid, token, onClose, onCommandSent, embedded, 
             </tr>
           </thead>
           <tbody>
-            {apps.map((app) => (
+            {visibleApps.map((app) => (
               <tr key={app.id}>
                 <td>{app.app_name || "—"}</td>
                 <td className="mono">{app.package_name}</td>

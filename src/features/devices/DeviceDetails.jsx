@@ -12,13 +12,29 @@ import { AppsPanel } from "./DeviceApps";
 import { HistoryPanel } from "./DeviceCommandHistory";
 import { LocationPanel } from "./DeviceLocation";
 import { enrollmentTypeLabel, isDeviceOnline } from "./deviceUtils";
+import { getDeviceRestrictions } from "./deviceService";
 import { formatDateTime } from "../../utils/dateFormat";
+
+// Commands tab toggles: one button per restriction that shows the action
+// for the current state (e.g. "Block camera" when allowed, "Unblock camera"
+// when blocked). All of these are handled by the Android Agent.
+const TOGGLES = [
+  { key: "camera", on: "block_camera", off: "unblock_camera", onLabel: "Block camera", offLabel: "Unblock camera" },
+  { key: "bluetooth", on: "block_bluetooth", off: "unblock_bluetooth", onLabel: "Block Bluetooth", offLabel: "Unblock Bluetooth" },
+  { key: "wifi", on: "block_wifi", off: "unblock_wifi", onLabel: "Block Wi-Fi", offLabel: "Unblock Wi-Fi" },
+  { key: "mobile_data", on: "block_mobile_data", off: "unblock_mobile_data", onLabel: "Block mobile data", offLabel: "Unblock mobile data" },
+  { key: "location", on: "block_location", off: "unblock_location", onLabel: "Block location", offLabel: "Unblock location" },
+  { key: "locked", on: "lock", off: "unlock", onLabel: "Lock", offLabel: "Unlock" },
+  { key: "kiosk", on: "enable_kiosk", off: "disable_kiosk", onLabel: "Enable Kiosk", offLabel: "Disable Kiosk" },
+];
 
 export function DeviceDetailsView({ device, token, policies, onCommandSent, onClose, readOnly }) {
   const [tab, setTab] = useState("general");
   const [sending, setSending] = useState(null);
-  const [isLocked, setIsLocked] = useState(!!device.is_locked);
-  const [appPackage, setAppPackage] = useState("");
+  // On/off state of each toggle on the Commands tab (camera, bluetooth, wifi,
+  // mobile_data, location, kiosk, locked) — loaded from the backend and
+  // flipped right away when a command is sent.
+  const [restrictions, setRestrictions] = useState({ locked: !!device.is_locked });
   const [selectedPolicy, setSelectedPolicy] = useState("");
   const [currentPolicy, setCurrentPolicy] = useState(null);
   const [loadingCurrentPolicy, setLoadingCurrentPolicy] = useState(false);
@@ -37,13 +53,21 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
 
   useEffect(() => { loadCurrentPolicy(); }, [device.device_uid]);
 
+  function loadRestrictions() {
+    getDeviceRestrictions(token, device.device_uid)
+      .then((state) => setRestrictions((prev) => ({ ...prev, ...state })))
+      .catch(() => {});
+  }
+
+  useEffect(() => { if (tab === "commands") loadRestrictions(); }, [tab, device.device_uid]);
+
   async function handleCommand(commandType, packageName = null) {
     setSending(commandType);
     try {
       await sendCommand(token, device.device_uid, commandType, packageName);
       onCommandSent(`${commandType} sent to ${userName || device.device_uid}`);
-      if (commandType === "lock") setIsLocked(true);
-      if (commandType === "unlock") setIsLocked(false);
+      const toggle = TOGGLES.find((t) => t.on === commandType || t.off === commandType);
+      if (toggle) setRestrictions((prev) => ({ ...prev, [toggle.key]: toggle.on === commandType }));
     } catch (err) {
       onCommandSent(`Failed: ${err.message}`, true);
     } finally {
@@ -150,7 +174,7 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
           <div className="quick-actions">
             {!readOnly ? (
               <>
-                <button onClick={() => handleCommand(isLocked ? "unlock" : "lock")} disabled={sending !== null}>{isLocked ? "Unlock" : "Lock"}</button>
+                <button onClick={() => handleCommand(restrictions.locked ? "unlock" : "lock")} disabled={sending !== null}>{restrictions.locked ? "Unlock" : "Lock"}</button>
                 <button onClick={() => handleCommand("ring")} disabled={sending !== null}>Ring</button>
                 <button onClick={() => handleCommand("sync")} disabled={sending !== null}>Sync</button>
                 <button className="danger" onClick={handleWipe} disabled={sending !== null}>Wipe</button>
@@ -188,6 +212,7 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
                   {currentPolicy.camera_blocked && "Camera "}
                   {currentPolicy.bluetooth_blocked && "Bluetooth "}
                   {currentPolicy.wifi_restricted && "Wi-Fi "}
+                  {currentPolicy.mobile_data_blocked && "Mobile data "}
                   {currentPolicy.usb_transfer_blocked && "USB "}
                   {currentPolicy.kiosk_mode && "Kiosk "}
                 </span>
@@ -207,6 +232,7 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
                         {p.camera_blocked && "Camera "}
                         {p.bluetooth_blocked && "Bluetooth "}
                         {p.wifi_restricted && "Wi-Fi "}
+                        {p.mobile_data_blocked && "Mobile data "}
                         {p.usb_transfer_blocked && "USB "}
                         {p.kiosk_mode && "Kiosk "}
                       </span>
@@ -250,6 +276,7 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
                       {p.camera_blocked && "Camera "}
                       {p.bluetooth_blocked && "Bluetooth "}
                       {p.wifi_restricted && "Wi-Fi "}
+                      {p.mobile_data_blocked && "Mobile data "}
                       {p.usb_transfer_blocked && "USB "}
                       {p.kiosk_mode && "Kiosk "}
                       {p.working_hours_start && p.working_hours_end && `${p.working_hours_start.slice(0,5)}–${p.working_hours_end.slice(0,5)}`}
@@ -266,29 +293,24 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
         <div>
           {!readOnly ? (
             <>
+              <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", margin: "0 0 0.8rem" }}>
+                These commands are carried out by the CyberNest Agent app on the phone. The phone must be online and the Agent must be Device Owner.
+              </p>
               <div className="quick-actions" style={{ marginBottom: "1.2rem" }}>
-                <button onClick={() => handleCommand("block_camera")} disabled={sending !== null}>Block camera</button>
-                <button onClick={() => handleCommand("unblock_camera")} disabled={sending !== null}>Unblock camera</button>
-                <button onClick={() => handleCommand("block_bluetooth")} disabled={sending !== null}>Block Bluetooth</button>
-                <button onClick={() => handleCommand("unblock_bluetooth")} disabled={sending !== null}>Unblock Bluetooth</button>
-                <button onClick={() => handleCommand(isLocked ? "unlock" : "lock")} disabled={sending !== null}>{isLocked ? "Unlock" : "Lock"}</button>
-                <button onClick={() => handleCommand("ring")} disabled={sending !== null}>Ring</button>
-                <button onClick={() => handleCommand("sync")} disabled={sending !== null}>Sync</button>
-                <button onClick={() => handleCommand("refresh_policy")} disabled={sending !== null}>Refresh Policy</button>
-                <button onClick={() => handleCommand("restart")} disabled={sending !== null}>Restart</button>
-                <button onClick={() => handleCommand("enable_kiosk", appPackage.trim() || null)} disabled={sending !== null}>Enable Kiosk</button>
-                <button onClick={() => handleCommand("disable_kiosk")} disabled={sending !== null}>Disable Kiosk</button>
-                <button className="danger" onClick={handleWipe} disabled={sending !== null}>Wipe</button>
-              </div>
-              <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.2rem" }}>
-                <input
-                  type="text"
-                  placeholder="Package name — for app block/unblock, or Enable Kiosk target"
-                  value={appPackage}
-                  onChange={(e) => setAppPackage(e.target.value)}
-                />
-                <button disabled={sending !== null || !appPackage.trim()} onClick={() => handleCommand("block_app", appPackage.trim())}>Block app</button>
-                <button disabled={sending !== null || !appPackage.trim()} onClick={() => handleCommand("unblock_app", appPackage.trim())}>Unblock app</button>
+                {TOGGLES.map((t) => {
+                  const active = !!restrictions[t.key];
+                  const commandType = active ? t.off : t.on;
+                  return (
+                    <button key={t.key} onClick={() => handleCommand(commandType)} disabled={sending !== null}>
+                      {sending === commandType ? "Sending..." : active ? t.offLabel : t.onLabel}
+                    </button>
+                  );
+                })}
+                <button onClick={() => handleCommand("ring")} disabled={sending !== null}>{sending === "ring" ? "Sending..." : "Ring"}</button>
+                <button onClick={() => handleCommand("sync")} disabled={sending !== null}>{sending === "sync" ? "Sending..." : "Sync"}</button>
+                <button onClick={() => handleCommand("refresh_policy")} disabled={sending !== null}>{sending === "refresh_policy" ? "Sending..." : "Refresh Policy"}</button>
+                <button onClick={() => handleCommand("restart")} disabled={sending !== null}>{sending === "restart" ? "Sending..." : "Restart"}</button>
+                <button className="danger" onClick={handleWipe} disabled={sending !== null}>{sending === "wipe" ? "Sending..." : "Wipe"}</button>
               </div>
             </>
           ) : (

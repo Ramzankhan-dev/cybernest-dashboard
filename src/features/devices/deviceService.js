@@ -64,6 +64,17 @@ export async function generateEnrollmentToken(token, employeeName, enrollmentPro
   return data;
 }
 
+// Current on/off state of the restrictions the Commands tab toggles
+// ({ camera, bluetooth, wifi, mobile_data, location, kiosk, locked }).
+export async function getDeviceRestrictions(token, deviceUid) {
+  const res = await fetch(`${BASE_URL}/api/devices/${deviceUid}/restrictions`, {
+    headers: authHeaders(token),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Failed to load device state");
+  return data.state || {};
+}
+
 export async function getInstalledApps(token, deviceUid) {
   const res = await fetch(`${BASE_URL}/api/devices/${deviceUid}/apps`, {
     headers: authHeaders(token),

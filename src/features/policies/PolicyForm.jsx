@@ -13,7 +13,7 @@ function currentTimeHHMM() {
 export function PolicyFormModal({ initial, token, organizationId, onClose, onSaved }) {
   const blank = {
     name: "", policy_code: "", description: "",
-    camera_blocked: false, bluetooth_blocked: false, wifi_restricted: false, usb_transfer_blocked: false,
+    camera_blocked: false, bluetooth_blocked: false, wifi_restricted: false, mobile_data_blocked: false, usb_transfer_blocked: false,
     screenshot_blocked: false, usb_debugging_blocked: false, mobile_hotspot_blocked: false,
     airplane_mode_blocked: false, location_services_blocked: false, factory_reset_blocked: false,
     password_required: false, password_min_length: "", max_failed_attempts: "", auto_lock_timeout_minutes: "",
@@ -78,6 +78,7 @@ export function PolicyFormModal({ initial, token, organizationId, onClose, onSav
             {checkbox("camera_blocked", "Camera")}
             {checkbox("bluetooth_blocked", "Bluetooth")}
             {checkbox("wifi_restricted", "Wi-Fi config")}
+            {checkbox("mobile_data_blocked", "Mobile data")}
             {checkbox("usb_transfer_blocked", "USB file transfer")}
             {checkbox("screenshot_blocked", "Screenshot")}
             {checkbox("usb_debugging_blocked", "USB debugging")}
