@@ -22,9 +22,6 @@ import { deviceDisplayName } from "../../utils/deviceName";
 const TOGGLES = [
   { key: "camera", on: "block_camera", off: "unblock_camera", onLabel: "Block camera", offLabel: "Unblock camera" },
   { key: "bluetooth", on: "block_bluetooth", off: "unblock_bluetooth", onLabel: "Block Bluetooth", offLabel: "Unblock Bluetooth" },
-  { key: "wifi", on: "block_wifi", off: "unblock_wifi", onLabel: "Block Wi-Fi", offLabel: "Unblock Wi-Fi" },
-  { key: "mobile_data", on: "block_mobile_data", off: "unblock_mobile_data", onLabel: "Block mobile data", offLabel: "Unblock mobile data" },
-  { key: "location", on: "block_location", off: "unblock_location", onLabel: "Block location", offLabel: "Unblock location" },
   { key: "locked", on: "lock", off: "unlock", onLabel: "Lock", offLabel: "Unlock" },
   { key: "kiosk", on: "enable_kiosk", off: "disable_kiosk", onLabel: "Enable Kiosk", offLabel: "Disable Kiosk" },
 ];
@@ -32,8 +29,8 @@ const TOGGLES = [
 export function DeviceDetailsView({ device, token, policies, onCommandSent, onClose, readOnly }) {
   const [tab, setTab] = useState("general");
   const [sending, setSending] = useState(null);
-  // On/off state of each toggle on the Commands tab (camera, bluetooth, wifi,
-  // mobile_data, location, kiosk, locked) — loaded from the backend and
+  // On/off state of each toggle on the Commands tab (camera, bluetooth,
+  // kiosk, locked) — loaded from the backend and
   // flipped right away when a command is sent.
   const [restrictions, setRestrictions] = useState({ locked: !!device.is_locked });
   const [selectedPolicy, setSelectedPolicy] = useState("");
@@ -69,6 +66,8 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
       onCommandSent(`${commandType} sent to ${deviceDisplayName(device)}`);
       const toggle = TOGGLES.find((t) => t.on === commandType || t.off === commandType);
       if (toggle) setRestrictions((prev) => ({ ...prev, [toggle.key]: toggle.on === commandType }));
+      // Kiosk: re-read the state once the phone has answered (a failed command flips it back).
+      if (toggle && toggle.key === "kiosk") setTimeout(loadRestrictions, 6000);
     } catch (err) {
       onCommandSent(`Failed: ${err.message}`, true);
     } finally {

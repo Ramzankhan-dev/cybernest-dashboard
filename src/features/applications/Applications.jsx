@@ -159,6 +159,12 @@ export function ApplicationsView({ token, organizationId, showToast }) {
                       <button disabled title={TEMPLATE_LOCK_HINT}>Block</button>
                       <button className="danger" disabled title={TEMPLATE_LOCK_HINT}>Delete</button>
                     </>
+                  ) : a.package_name === "com.cybernest.agent" ? (
+                    <>
+                      <button onClick={() => { setEditingApp(a); setShowFormModal(true); }}>Edit</button>
+                      <button onClick={() => setAssigningApp(a)}>Assign</button>
+                      <span className="badge setup" title="The CyberNest Agent manages the phones — it cannot be blocked or deleted">System Protected</span>
+                    </>
                   ) : (
                     <>
                       <button onClick={() => { setEditingApp(a); setShowFormModal(true); }}>Edit</button>

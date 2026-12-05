@@ -11,6 +11,10 @@ const APP_FILTERS = [
   { key: "blocked", label: "Blocked apps" },
 ];
 
+// Fallback for an older backend that does not send `protected` yet.
+const AGENT_PACKAGE = "com.cybernest.agent";
+const protectionOf = (app) => app.protected || (app.package_name === AGENT_PACKAGE ? "system" : null);
+
 const COUNT_TAG = {
   marginLeft: "0.45rem",
   minWidth: "1.4rem",
@@ -135,7 +139,27 @@ export function AppsPanel({ deviceUid, token, onClose, onCommandSent, embedded, 
                 <td>{app.app_name || "—"}</td>
                 <td className="mono">{app.package_name}</td>
                 <td>{app.status}</td>
-                {!readOnly && (
+                {!readOnly && protectionOf(app) && (
+                  <td className="actions">
+                    {app.status === "blocked" && (
+                      <button
+                        disabled={acting !== null}
+                        onClick={() => handleAppAction("unblock_app", app.package_name)}
+                      >
+                        {acting === app.package_name + "unblock_app" ? "..." : "Unblock"}
+                      </button>
+                    )}
+                    <span
+                      className="badge setup"
+                      title={protectionOf(app) === "system"
+                        ? "The CyberNest Agent manages this phone — it cannot be blocked or uninstalled"
+                        : "Installed by the organization's Policy Template — only the Super Admin can remove it"}
+                    >
+                      {protectionOf(app) === "system" ? "System Protected" : "Policy Template"}
+                    </span>
+                  </td>
+                )}
+                {!readOnly && !protectionOf(app) && (
                   <td className="actions">
                     {app.status === "blocked" ? (
                       <button
