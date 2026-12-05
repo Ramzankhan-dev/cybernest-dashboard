@@ -26,6 +26,21 @@ const TOGGLES = [
   { key: "kiosk", on: "enable_kiosk", off: "disable_kiosk", onLabel: "Enable Kiosk", offLabel: "Disable Kiosk" },
 ];
 
+// Restrictions a policy enforces, for the "Currently assigned policy" summary.
+const POLICY_FLAG_LABELS = [
+  ["camera_blocked", "Camera"], ["bluetooth_blocked", "Bluetooth"], ["wifi_restricted", "Wi-Fi"],
+  ["mobile_data_blocked", "Mobile data always on"], ["usb_transfer_blocked", "USB"], ["screenshot_blocked", "Screenshot"],
+  ["usb_debugging_blocked", "USB debugging"], ["mobile_hotspot_blocked", "Hotspot"], ["airplane_mode_blocked", "Airplane mode"],
+  ["location_services_blocked", "Location"], ["factory_reset_blocked", "Factory reset"],
+  ["prevent_unknown_sources", "Unknown sources"], ["prevent_play_store", "Play Store"], ["kiosk_mode", "Kiosk"],
+];
+function policySummary(p) {
+  const flags = POLICY_FLAG_LABELS.filter(([key]) => p[key]).map(([, label]) => label);
+  if (p.blocked_apps) flags.push("Blocked apps");
+  if (p.password_required) flags.push("Password");
+  return flags.length ? flags.join(" · ") : "No restrictions";
+}
+
 export function DeviceDetailsView({ device, token, policies, onCommandSent, onClose, readOnly }) {
   const [tab, setTab] = useState("general");
   const [sending, setSending] = useState(null);
@@ -34,15 +49,15 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
   // flipped right away when a command is sent.
   const [restrictions, setRestrictions] = useState({ locked: !!device.is_locked });
   const [selectedPolicy, setSelectedPolicy] = useState("");
-  const [currentPolicy, setCurrentPolicy] = useState(null);
+  const [currentPolicies, setCurrentPolicies] = useState([]); // active policies on the device, newest first
   const [loadingCurrentPolicy, setLoadingCurrentPolicy] = useState(false);
   const [policyHistory, setPolicyHistory] = useState([]);
 
   function loadCurrentPolicy() {
     setLoadingCurrentPolicy(true);
     getCurrentPolicy(token, device.device_uid)
-      .then((data) => setCurrentPolicy(data.policy))
-      .catch(() => setCurrentPolicy(null))
+      .then((data) => setCurrentPolicies(data.policies || []))
+      .catch(() => setCurrentPolicies([]))
       .finally(() => setLoadingCurrentPolicy(false));
     getPolicyHistory(token, device.device_uid)
       .then((data) => setPolicyHistory(data.history || []))
@@ -152,6 +167,7 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
           <div className="table-scroll"><table style={{ marginBottom: "1.2rem" }}>
             <tbody>
               <tr><td><strong>Device Name</strong></td><td>{deviceDisplayName(device)}</td></tr>
+              <tr><td><strong>Device UID</strong></td><td className="mono">{device.device_uid}</td></tr>
               <tr><td><strong>Assigned User</strong></td><td>{userName || "Unassigned"}</td></tr>
               {device.assigned_employee_email && <tr><td><strong>User email</strong></td><td>{device.assigned_employee_email}</td></tr>}
               {device.assigned_employee_phone && <tr><td><strong>User phone</strong></td><td>{device.assigned_employee_phone}</td></tr>}
@@ -205,20 +221,14 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
           </div>
           <div className="policy-panel" style={{ marginBottom: "1.2rem" }}>
             {loadingCurrentPolicy && <p style={{ margin: 0 }}>Loading...</p>}
-            {!loadingCurrentPolicy && !currentPolicy && <p className="empty-state" style={{ margin: 0 }}>No policy currently assigned to this device.</p>}
-            {!loadingCurrentPolicy && currentPolicy && (
-              <div>
-                <strong>{currentPolicy.name}</strong>
-                <span className="policy-flags" style={{ marginLeft: "0.5rem" }}>
-                  {currentPolicy.camera_blocked && "Camera "}
-                  {currentPolicy.bluetooth_blocked && "Bluetooth "}
-                  {currentPolicy.wifi_restricted && "Wi-Fi "}
-                  {currentPolicy.mobile_data_blocked && "Mobile data always on "}
-                  {currentPolicy.usb_transfer_blocked && "USB "}
-                  {currentPolicy.kiosk_mode && "Kiosk "}
-                </span>
+            {!loadingCurrentPolicy && currentPolicies.length === 0 && <p className="empty-state" style={{ margin: 0 }}>No policy currently assigned to this device.</p>}
+            {!loadingCurrentPolicy && currentPolicies.map((p) => (
+              <div key={p.id} style={{ marginBottom: "0.3rem" }}>
+                <strong>{p.name}</strong>
+                <span className="badge active" style={{ marginLeft: "0.5rem" }}>Active</span>
+                <span className="policy-flags" style={{ marginLeft: "0.5rem" }}>{policySummary(p)}</span>
               </div>
-            )}
+            ))}
           </div>
 
           {policyHistory.length > 1 && (

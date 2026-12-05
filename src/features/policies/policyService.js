@@ -116,8 +116,9 @@ export async function unassignDevicePolicy(token, deviceUid, policyId = null) {
   return data;
 }
 
+// Active policies currently assigned to a device: { policies: [...newest first], policy }
 export async function getCurrentPolicy(token, deviceUid) {
-  const res = await fetch(`${BASE_URL}/api/devices/${deviceUid}/current-policy`);
+  const res = await fetch(`${BASE_URL}/api/devices/${deviceUid}/assigned-policy`, { headers: authHeaders(token) });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Failed to load current policy");
   return data;
