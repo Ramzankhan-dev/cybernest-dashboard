@@ -41,6 +41,14 @@ function policySummary(p) {
   return flags.length ? flags.join(" · ") : "No restrictions";
 }
 
+// Assignment history entry state (from GET /api/devices/:uid/policy-history).
+const HISTORY_STATE_BADGES = {
+  active: { label: "Active", className: "active" },
+  disabled: { label: "Assigned · policy disabled", className: "setup" },
+  replaced: { label: "Re-applied later", className: "setup" },
+  unassigned: { label: "Unassigned", className: "suspended" },
+};
+
 export function DeviceDetailsView({ device, token, policies, onCommandSent, onClose, readOnly }) {
   const [tab, setTab] = useState("general");
   const [sending, setSending] = useState(null);
@@ -53,15 +61,19 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
   const [loadingCurrentPolicy, setLoadingCurrentPolicy] = useState(false);
   const [policyHistory, setPolicyHistory] = useState([]);
 
+  // Loads "Currently assigned policy" and "Assignment history" together (both
+  // come from the same backend source, so they always match). Called on open,
+  // after Apply / Unassign, and by the Refresh button.
   function loadCurrentPolicy() {
     setLoadingCurrentPolicy(true);
-    getCurrentPolicy(token, device.device_uid)
-      .then((data) => setCurrentPolicies(data.policies || []))
-      .catch(() => setCurrentPolicies([]))
-      .finally(() => setLoadingCurrentPolicy(false));
-    getPolicyHistory(token, device.device_uid)
-      .then((data) => setPolicyHistory(data.history || []))
-      .catch(() => setPolicyHistory([]));
+    return Promise.all([
+      getCurrentPolicy(token, device.device_uid)
+        .then((data) => setCurrentPolicies(data.policies || []))
+        .catch(() => setCurrentPolicies([])),
+      getPolicyHistory(token, device.device_uid)
+        .then((data) => setPolicyHistory(data.history || []))
+        .catch(() => setPolicyHistory([])),
+    ]).finally(() => setLoadingCurrentPolicy(false));
   }
 
   useEffect(() => { loadCurrentPolicy(); }, [device.device_uid]);
@@ -231,28 +243,29 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
             ))}
           </div>
 
-          {policyHistory.length > 1 && (
-            <>
-              <div className="app-block-label" style={{ marginBottom: "0.6rem" }}>Assignment history (all policies ever applied to this device):</div>
-              <ul className="policy-list" style={{ marginBottom: "1.2rem" }}>
-                {policyHistory.map((p, i) => (
-                  <li key={`${p.id}-${p.assigned_at}`}>
+          <div className="app-block-label" style={{ marginBottom: "0.6rem" }}>Assignment history (every policy assigned to or unassigned from this device):</div>
+          {!loadingCurrentPolicy && policyHistory.length === 0 && (
+            <p className="empty-state" style={{ margin: "0 0 1.2rem" }}>No policy has been assigned to this device yet.</p>
+          )}
+          {policyHistory.length > 0 && (
+            <ul className="policy-list" style={{ marginBottom: "1.2rem" }}>
+              {policyHistory.map((h) => {
+                const badge = HISTORY_STATE_BADGES[h.state] || HISTORY_STATE_BADGES.unassigned;
+                return (
+                  <li key={h.event_id} style={h.state === "active" ? undefined : { opacity: 0.75 }}>
                     <span>
-                      <strong>{p.name}</strong>{i === 0 && <span style={{ color: "var(--teal)", marginLeft: "0.4rem" }}>(active)</span>}
-                      <span className="policy-flags" style={{ marginLeft: "0.5rem" }}>
-                        {p.camera_blocked && "Camera "}
-                        {p.bluetooth_blocked && "Bluetooth "}
-                        {p.wifi_restricted && "Wi-Fi "}
-                        {p.mobile_data_blocked && "Mobile data always on "}
-                        {p.usb_transfer_blocked && "USB "}
-                        {p.kiosk_mode && "Kiosk "}
-                      </span>
+                      <strong>{h.name || h.policy_name || `Policy #${h.policy_id}`}</strong>
+                      <span style={{ marginLeft: "0.5rem", fontSize: "0.75rem" }}>{h.action === "unassigned" ? "Unassigned" : "Assigned"}</span>
+                      <span className={`badge ${badge.className}`} style={{ marginLeft: "0.5rem" }}>{badge.label}</span>
+                      {h.action === "assigned" && <span className="policy-flags" style={{ marginLeft: "0.5rem" }}>{policySummary(h)}</span>}
                     </span>
-                    <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{formatDateTime(p.assigned_at)}</span>
+                    <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                      {formatDateTime(h.created_at)}{h.performed_by_name ? ` · by ${h.performed_by_name}` : ""}
+                    </span>
                   </li>
-                ))}
-              </ul>
-            </>
+                );
+              })}
+            </ul>
           )}
 
           {!readOnly && (
