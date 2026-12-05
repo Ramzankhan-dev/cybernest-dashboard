@@ -1,6 +1,8 @@
-// Top header: theme toggle,
+// Top header: notification bell, theme toggle,
 // signed-in user chip and Sign out.
 import { ThemeToggle } from "../common/ThemeToggle";
+import { NotificationBell } from "./NotificationBell";
+import { Avatar } from "../common/Avatar";
 import { BrandMark, IconLogOut, IconMenu } from "../icons";
 
 export default function Header({ token, user, roleLabel, userInitials, onLogout, onMenuClick }) {
@@ -12,9 +14,10 @@ export default function Header({ token, user, roleLabel, userInitials, onLogout,
       <BrandMark size={32} className="header-brand-mark" />
 
       <div className="topbar-right">
+        <NotificationBell />
         <ThemeToggle />
         <div className="user-chip" title={`${user.name} · ${roleLabel}`}>
-          <span className="avatar" aria-hidden="true">{userInitials}</span>
+          <Avatar src={user.avatar_url} initials={userInitials} />
           <div className="user-meta">
             <span className="user-name">{user.name}</span>
             <span className="user-role">{roleLabel}</span>

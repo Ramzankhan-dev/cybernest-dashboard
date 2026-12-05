@@ -10,6 +10,7 @@ import { LoginScreen } from "./features/auth/Login";
 import MainLayout from "./components/layout/MainLayout";
 import { SESSION_STORAGE_KEY } from "./config/constants";
 import { installAuthInterceptor, refreshAccessToken, revokeSession, setAuthHandlers } from "./services/apiClient";
+import { getMyProfile } from "./features/profile/profileService";
 
 // Every fetch() to the backend gets automatic token refresh / sign-out on 401.
 installAuthInterceptor();
@@ -86,6 +87,17 @@ export default function App() {
     return () => events.forEach((ev) => window.removeEventListener(ev, mark));
   }, []);
 
+  // Merge changes (e.g. a new profile picture) into the signed-in user and keep
+  // the saved session in step, so a page reload doesn't bring the old data back.
+  function handleUserUpdate(patch) {
+    setUser((prev) => {
+      const next = { ...prev, ...patch };
+      sessionRef.current = { ...sessionRef.current, user: next };
+      saveSession(sessionRef.current);
+      return next;
+    });
+  }
+
   function handleLogout() {
     // Revoke the refresh token on the server so it can't be reused.
     revokeSession(sessionRef.current.refreshToken);
@@ -132,9 +144,20 @@ export default function App() {
     return () => clearInterval(timer);
   }, [token]);
 
+  // Sessions saved before profile pictures existed have no avatar in them,
+  // so fetch the current one once per session.
+  useEffect(() => {
+    if (!token) return undefined;
+    let cancelled = false;
+    getMyProfile(token)
+      .then((me) => { if (!cancelled && (me.avatar_url || null) !== (user && user.avatar_url || null)) handleUserUpdate({ avatar_url: me.avatar_url || null }); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [token]);
+
   if (!token) {
     return <LoginScreen onLogin={handleLogin} />;
   }
 
-  return <MainLayout token={token} user={user} onLogout={handleLogout} />;
+  return <MainLayout token={token} user={user} onLogout={handleLogout} onUserUpdate={handleUserUpdate} />;
 }

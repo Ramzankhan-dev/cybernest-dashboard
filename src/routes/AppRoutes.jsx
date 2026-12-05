@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { AlertsView } from "../features/alerts/Alerts";
 import { ApplicationsView } from "../features/applications/Applications";
+import ChatPage from "../features/chat/ChatPage";
 import { AuditLogsOrgCardsView, AuditLogsView } from "../features/audit/AuditLogs";
 import { CriticalEventsView } from "../features/audit/CriticalEvents";
 import { CommandCenterView } from "../features/commands/Commands";
@@ -13,6 +14,7 @@ import { DashboardOverview } from "../features/dashboard/Dashboard";
 import { DepartmentsOrgCardsView, DepartmentsView } from "../features/departments/Departments";
 import { DevicesDeptCardsView, DevicesOrgCardsView } from "../features/devices/Devices";
 import { DevicesStatusView } from "../features/devices/DevicesStatusView";
+import { DeviceMapView } from "../features/deviceMap/DeviceMap";
 import { EmployeesOrgCardsView, EmployeesView } from "../features/employees/Employees";
 import { NotificationCenterView } from "../features/notifications/Notifications";
 import { OrganizationView, OrganizationsAdminView } from "../features/organizations/Organizations";
@@ -24,7 +26,7 @@ import { SuperAdminReportsView } from "../features/reports/SuperAdminReports";
 import { SettingsView } from "../features/settings/Settings";
 import { getVisibleNavItems } from "../config/navigation";
 
-export default function AppRoutes({ page: requestedPage, setPage, token, user, devices, policies, loadPolicies, refreshShared, showToast }) {
+export default function AppRoutes({ page: requestedPage, setPage, token, user, devices, policies, loadPolicies, refreshShared, showToast, onUserUpdate }) {
   // A page the user's role may not see (e.g. typed into the URL or left in the
   // browser history from another account) falls back to the Dashboard.
   // The backend enforces the same rules; this just keeps the UI consistent.
@@ -59,9 +61,10 @@ export default function AppRoutes({ page: requestedPage, setPage, token, user, d
       {page === "compliance" && <ComplianceView token={token} organizationId={user.organization_id} isSuperAdmin={user.is_super_admin} showToast={showToast} />}
       {page === "applications" && <ApplicationsView token={token} organizationId={user.organization_id} showToast={showToast} />}
       {page === "alerts" && <AlertsView devices={devices} token={token} organizationId={user.organization_id} onRefreshDevices={refreshShared} />}
-      {page === "profile" && <ProfileView token={token} user={user} />}
+      {page === "profile" && <ProfileView token={token} user={user} onUserUpdate={onUserUpdate} />}
       {page === "settings" && <SettingsView token={token} organizationId={user.organization_id} policies={policies} showToast={showToast} />}
       {page === "notifications" && <NotificationCenterView token={token} devices={devices} organizationId={user.organization_id} />}
+      {page === "chat" && (user.is_super_admin || user.role === "OrganizationAdmin" || user.role === "DepartmentManager") && <ChatPage user={user} />}
       {page === "reports" && (user.is_super_admin
         ? <SuperAdminReportsView token={token} />
         : <ReportsView devices={devices} policies={policies} token={token} organizationId={user.organization_id} onRefreshShared={refreshShared} isManager={user.role === "DepartmentManager"} />)}
@@ -80,6 +83,7 @@ export default function AppRoutes({ page: requestedPage, setPage, token, user, d
       {page === "devices" && !deviceStatus && (user.is_super_admin
         ? <DevicesOrgCardsView token={token} policies={policies} showToast={showToast} user={user} />
         : <DevicesDeptCardsView token={token} policies={policies} organizationId={user.organization_id} showToast={showToast} user={user} />)}
+      {page === "devicemap" && (user.is_super_admin || user.role === "OrganizationAdmin" || user.role === "DepartmentManager") && <DeviceMapView token={token} user={user} policies={policies} showToast={showToast} />}
       {page === "policies" && (user.is_super_admin
         ? <PoliciesOrgCardsView token={token} showToast={showToast} onGlobalRefresh={loadPolicies} />
         : <PoliciesPageView token={token} organizationId={user.organization_id} showToast={showToast} onGlobalRefresh={loadPolicies} />)}

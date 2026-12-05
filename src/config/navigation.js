@@ -26,6 +26,8 @@ import {
   IconZap,
   IconLayers,
   IconLock,
+  IconMap,
+  IconMessage,
   IconSliders,
   IconFileText,
 } from "../components/icons";
@@ -38,6 +40,7 @@ export function getNavItems(user) {
     { key: "departments", label: "Departments", icon: IconFolder, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN] },
     { key: "employees", label: "Employees", icon: IconUsers, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
     { key: "devices", label: "Devices", icon: IconSmartphone, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
+    { key: "devicemap", label: "Device Map", icon: IconMap, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
     { key: "policies", label: "Policies", icon: IconShieldCheck, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN] },
     { key: "templates", label: "Policy Templates", icon: IconFileText, roles: [ROLES.SUPER_ADMIN] },
     { key: "activity", label: "Audit Logs", icon: IconScroll, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN] },
@@ -46,6 +49,7 @@ export function getNavItems(user) {
     { key: "compliance", label: "Compliance", icon: IconCheckCircle, roles: [ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
     { key: "applications", label: "Applications", icon: IconPackage, roles: [ROLES.ORG_ADMIN] },
     { key: "alerts", label: "Alerts", icon: IconAlertTriangle, roles: [ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
+    { key: "chat", label: "Live Chat", icon: IconMessage, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
     { key: "notifications", label: "Notifications", icon: IconMegaphone, roles: [ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
     { key: "reports", label: "Reports", icon: IconBarChart, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
     { key: "profile", label: "Profile", icon: IconUser, roles: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN, ROLES.DEPT_MANAGER] },
@@ -62,9 +66,10 @@ export function getVisibleNavItems(user) {
 // Display layout. Strings are nav item keys (routes unchanged).
 export const NAV_LAYOUT = [
   "overview",
-  { id: "management", label: "Management", icon: IconLayers, children: ["org", "departments", "employees", "devices"] },
+  { id: "management", label: "Management", icon: IconLayers, children: ["org", "departments", "employees", "devices", "devicemap"] },
   { id: "security", label: "Security", icon: IconLock, children: ["policies", "templates", "compliance", "alerts", "activity", "critical"] },
   { id: "operations", label: "Operations", icon: IconSliders, children: ["commands", "applications", "notifications"] },
+  "chat",
   "reports",
   "profile",
   "settings",

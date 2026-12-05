@@ -13,10 +13,14 @@ import { getUserInitials } from "../../utils/formatters";
 import { getDevices, getDeviceStats } from "../../features/devices/deviceService";
 import { getPolicies } from "../../features/policies/policyService";
 import { getDeviceRequests } from "../../features/notifications/notificationService";
+import { AdminAlertsProvider } from "../../features/notifications/AdminAlertsContext";
+import { ChatProvider } from "../../features/chat/ChatContext";
+import { AiSupportProvider } from "../../features/aiSupport/AiSupportContext";
+import AiSupportWidget from "../../features/aiSupport/AiSupportWidget";
 import { getSettings } from "../../features/settings/settingsService";
 import { setDateSettings } from "../../utils/dateFormat";
 
-export default function MainLayout({ token, user, onLogout }) {
+export default function MainLayout({ token, user, onLogout, onUserUpdate }) {
   const [page, setPage] = usePageNavigation();
 
   const [devices, setDevices] = useState([]);
@@ -127,45 +131,55 @@ export default function MainLayout({ token, user, onLogout }) {
   const userInitials = getUserInitials(user);
 
   return (
-    <div className="app-shell">
-      <Sidebar
-        items={visibleNavItems}
-        activeKey={page}
-        onNavigate={(key) => { setPage(key); setNavOpen(false); }}
-        mobileOpen={navOpen}
-        onMobileClose={() => setNavOpen(false)}
-        userName={user.name}
-        roleLabel={roleLabel}
-        userInitials={userInitials}
-      />
-
-      <div className="main-area" onClickCapture={handleRefreshClick}>
-        <Header
-          token={token}
-          user={user}
+    <AdminAlertsProvider token={token} user={user} onNavigate={setPage}>
+      <ChatProvider token={token} user={user} onNavigate={setPage}>
+      <AiSupportProvider token={token} user={user}>
+      <div className="app-shell">
+        <Sidebar
+          items={visibleNavItems}
+          activeKey={page}
+          onNavigate={(key) => { setPage(key); setNavOpen(false); }}
+          mobileOpen={navOpen}
+          onMobileClose={() => setNavOpen(false)}
+          userName={user.name}
           roleLabel={roleLabel}
           userInitials={userInitials}
-          onLogout={onLogout}
-          onMenuClick={() => setNavOpen(true)}
+          userAvatar={user.avatar_url}
         />
-        {datePrefsReady && <AppRoutes
-          page={page}
-          setPage={setPage}
-          token={token}
-          user={user}
-          devices={devices}
-          policies={policies}
-          loadPolicies={loadPolicies}
-          refreshShared={() => Promise.all([loadDevices(), loadPolicies()])}
-          showToast={showToast}
-        />}
-      </div>
 
-      {toast && (
-        <div className={`toast ${toast.isError ? "toast-error" : ""}`}>
-          {toast.message}
+        <div className="main-area" onClickCapture={handleRefreshClick}>
+          <Header
+            token={token}
+            user={user}
+            roleLabel={roleLabel}
+            userInitials={userInitials}
+            onLogout={onLogout}
+            onMenuClick={() => setNavOpen(true)}
+          />
+          {datePrefsReady && <AppRoutes
+            page={page}
+            setPage={setPage}
+            token={token}
+            user={user}
+            devices={devices}
+            policies={policies}
+            loadPolicies={loadPolicies}
+            refreshShared={() => Promise.all([loadDevices(), loadPolicies()])}
+            showToast={showToast}
+            onUserUpdate={onUserUpdate}
+          />}
         </div>
-      )}
-    </div>
+
+        {toast && (
+          <div className={`toast ${toast.isError ? "toast-error" : ""}`}>
+            {toast.message}
+          </div>
+        )}
+
+        <AiSupportWidget token={token} />
+      </div>
+      </AiSupportProvider>
+      </ChatProvider>
+    </AdminAlertsProvider>
   );
 }

@@ -1,0 +1,197 @@
+/* Alert Inbox page + notification preferences (admin alerts feature). */
+
+/* ---- Preferences ---- */
+.notif-prefs { display: flex; flex-direction: column; }
+.pref-intro { font-size: 0.85rem; color: var(--text-muted); margin: 0 0 0.6rem; }
+.pref-group-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  margin: 0.5rem 0 0.25rem;
+}
+
+.pref-toggle,
+.pref-desktop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.2rem;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.pref-toggle.is-disabled { opacity: 0.5; cursor: not-allowed; }
+.pref-toggle-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.pref-toggle-label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.87rem; font-weight: 500; color: var(--text-primary); }
+.pref-toggle-hint { font-size: 0.76rem; color: var(--text-muted); }
+.pref-na { font-size: 0.78rem; color: var(--text-faint); }
+
+.pref-inline-action {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.pref-inline-action span { font-size: 0.76rem; color: var(--text-muted); }
+
+/* ---- Inbox ---- */
+.inbox-settings {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.5rem 0.9rem;
+  margin-bottom: 1rem;
+}
+.inbox-settings summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 0.3rem 0;
+  list-style: none;
+}
+.inbox-settings summary::-webkit-details-marker { display: none; }
+.inbox-settings summary::before { content: "⚙ "; color: var(--text-muted); }
+.inbox-settings[open] summary { margin-bottom: 0.4rem; border-bottom: 1px solid var(--border); }
+
+.inbox-filters { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 1rem; background: var(--surface); }
+
+.inbox-list { display: flex; flex-direction: column; gap: 0.6rem; }
+
+.inbox-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 14px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.inbox-item.prio-critical { border-left-color: var(--danger); }
+.inbox-item.prio-high { border-left-color: var(--warning); }
+.inbox-item.prio-medium { border-left-color: var(--info); }
+.inbox-item.prio-low { border-left-color: var(--border-strong); }
+.inbox-item.unread { background: var(--accent-softer); }
+.inbox-item:hover { border-color: var(--border-strong); }
+
+.inbox-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  color: inherit;
+  padding: 0.2rem;
+  min-height: 0;
+  white-space: normal;
+  box-shadow: none;
+}
+.inbox-item-body:hover:not(:disabled) { background: transparent; box-shadow: none; }
+
+.inbox-item-top { display: flex; align-items: center; gap: 0.5rem; width: 100%; flex-wrap: wrap; }
+.inbox-unread-pill {
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--on-accent);
+  background: var(--accent-gradient);
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+}
+
+.inbox-item-actions { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
+
+@media (max-width: 720px) {
+  .inbox-item { flex-direction: column; align-items: stretch; }
+  .inbox-item-actions { justify-content: flex-end; }
+}
+
+/* ==================================================================
+   Live alert toasts (new notification arrives while the app is open)
+   Sits top-right under the header so it never collides with the
+   bottom-right .toast used for command / action feedback.
+   ================================================================== */
+.alert-toast-stack {
+  position: fixed;
+  top: 5.25rem;
+  right: 1.25rem;
+  z-index: 210;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(380px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.alert-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  animation: alert-toast-in 0.28s ease both;
+}
+.alert-toast.prio-critical { border-left-color: var(--danger); }
+.alert-toast.prio-high { border-left-color: var(--warning); }
+.alert-toast.prio-medium { border-left-color: var(--info); }
+
+.alert-toast-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;          /* global button style centres everything */
+  justify-content: flex-start;
+  gap: 0.25rem;
+  min-height: 0;
+  padding: 0.75rem 0 0.75rem 0.95rem;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: none;
+  color: inherit;
+  text-align: left;
+  white-space: normal;           /* global button style is nowrap -> text ran out of the box */
+  overflow-wrap: anywhere;
+  font: inherit;
+  cursor: pointer;
+}
+.alert-toast-main:hover:not(:disabled) { background: none; box-shadow: none; }
+.alert-toast-main:active:not(:disabled) { transform: none; }
+.alert-toast-top { display: flex; align-items: center; gap: 0.5rem; }
+.alert-toast-cat { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
+.alert-toast-title { font-size: 0.88rem; font-weight: 700; line-height: 1.3; }
+.alert-toast-msg {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.alert-toast-hint { font-size: 0.72rem; color: var(--warning); margin-top: 0.15rem; line-height: 1.3; }
+.alert-toast-close { margin: 0.5rem 0.5rem 0 0; flex-shrink: 0; }
+
+@keyframes alert-toast-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 720px) {
+  .alert-toast-stack { top: 4.5rem; right: 1rem; left: 1rem; width: auto; }
+}

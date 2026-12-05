@@ -10,8 +10,10 @@
 @import "../features/auth/Auth.css";
 @import "../components/layout/Sidebar.css";
 @import "../components/layout/Header.css";
+@import "../components/layout/NotificationBell.css";
 @import "../components/common/ThemeToggle.css";
 @import "../components/layout/MainLayout.css";
+@import "../features/notifications/alerts.css";
 @import "./cards.css";
 @import "../components/common/KpiCard.css";
 @import "../features/dashboard/Dashboard.css";
@@ -19,4 +21,6 @@
 @import "./alert-list.css";
 @import "./quick-actions.css";
 @import "./components.css";
+@import "../features/chat/chat.css";
+@import "../features/aiSupport/aiSupport.css";
 @import "./responsive.css";

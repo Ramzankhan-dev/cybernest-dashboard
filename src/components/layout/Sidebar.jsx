@@ -6,11 +6,13 @@
 // items it receives, so role-based visibility is unchanged.
 // Persisted state (collapsed, open groups) lives in hooks/useSidebar.js.
 
+import { Avatar } from "../common/Avatar";
 import { useEffect, useRef, useState } from "react";
 import { BrandMark, IconChevronLeft, IconChevronRight, IconChevronDown, IconX } from "../icons";
 import { NAV_LAYOUT, GROUP_OF } from "../../config/navigation";
 import { SIDEBAR_GROUPS_STORAGE_KEY } from "../../config/constants";
 import { useSidebarCollapsed, readOpenGroups } from "../../hooks/useSidebar";
+import { useChat } from "../../features/chat/ChatContext";
 
 // Builds the rendered structure from the role-filtered items.
 function buildNav(items) {
@@ -33,7 +35,9 @@ function buildNav(items) {
 
 const isMobile = () => window.matchMedia && window.matchMedia("(max-width: 640px)").matches;
 
-export default function Sidebar({ items, activeKey, onNavigate, mobileOpen, onMobileClose, userName, roleLabel, userInitials }) {
+export default function Sidebar({ items, activeKey, onNavigate, mobileOpen, onMobileClose, userName, roleLabel, userInitials, userAvatar }) {
+  const chat = useChat();
+  const chatUnread = chat ? chat.unreadTotal : 0;
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const [openGroups, setOpenGroups] = useState(() => {
     const initial = new Set(readOpenGroups());
@@ -121,6 +125,9 @@ export default function Sidebar({ items, activeKey, onNavigate, mobileOpen, onMo
       >
         <NavIcon size={18} className="nav-icon" />
         <span className="nav-label">{item.label}</span>
+        {item.key === "chat" && chatUnread > 0 && (
+          <span className="nav-unread-badge">{chatUnread > 99 ? "99+" : chatUnread}</span>
+        )}
       </button>
     );
   }
@@ -251,7 +258,7 @@ export default function Sidebar({ items, activeKey, onNavigate, mobileOpen, onMo
             onMouseEnter={(e) => showTip(e, `${userName} · ${roleLabel}`)}
             onMouseLeave={hideTip}
           >
-            <span className="avatar" aria-hidden="true">{userInitials}</span>
+            <Avatar src={userAvatar} initials={userInitials} />
             <div className="user-meta">
               <span className="user-name">{userName}</span>
               <span className="user-role">{roleLabel}</span>

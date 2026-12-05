@@ -1,0 +1,122 @@
+/* Device Map page. Uses the dashboard's theme tokens; the Leaflet popup is deliberately always light. */
+
+.dm-subtitle { margin: 0.3rem 0 0; color: var(--text-muted); font-size: 0.9rem; }
+.dm-small { font-size: 0.74rem; color: var(--text-muted); }
+.dm-page .dash-header-row { margin-bottom: 1rem; }
+
+/* ---- filters ---- */
+.dm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.8rem 0.9rem;
+  margin-bottom: 1rem;
+}
+.dm-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 170px; flex: 0 1 200px; }
+.dm-field--grow { flex: 1 1 240px; }
+.dm-field > span { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.dm-field select, .dm-field input { width: 100%; min-width: 0; }
+.dm-filter-actions { display: flex; gap: 0.5rem; align-items: center; }
+.dm-meta { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; width: 100%; font-size: 0.78rem; color: var(--text-muted); }
+.dm-check { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; color: var(--text-secondary); }
+
+/* ---- banners ---- */
+.dm-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap;
+  margin-bottom: 0.9rem; padding: 0.7rem 1rem; border-radius: 14px; font-size: 0.85rem;
+  background: var(--warning-soft); color: var(--warning); border: 1px solid var(--border);
+}
+.dm-banner--error { background: var(--danger-soft); color: var(--danger); }
+
+/* ---- map card ---- */
+.dm-map-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  background: var(--surface-sunken);
+  isolation: isolate; /* keeps Leaflet's high z-index panes below the app's header / drawer */
+}
+.dm-map { width: 100%; height: clamp(380px, 64vh, 700px); }
+.dm-map.leaflet-container { font-family: inherit; background: var(--surface-sunken); }
+
+.dm-legend {
+  position: absolute; left: 12px; bottom: 26px; z-index: 900;
+  display: flex; gap: 0.9rem; padding: 0.4rem 0.75rem; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94); color: #1f2937; font-size: 0.78rem; font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.dm-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.dm-swatch { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.dm-swatch--online { background: #16a34a; }
+.dm-swatch--offline { background: #dc2626; }
+
+.dm-map-actions { position: absolute; top: 12px; right: 12px; z-index: 900; display: flex; gap: 0.5rem; }
+
+/* ---- full screen (CSS based, so it works on every browser and keeps the app's popups/theme) ---- */
+.dm-map-card--full { position: fixed; inset: 0; z-index: 3000; border-radius: 0; border: 0; }
+.dm-map-card--full .dm-map { height: 100vh; }
+.dm-map-card--full .dm-legend { bottom: 30px; }
+.dm-map-card--full .dm-popup { max-height: min(520px, calc(100vh - 120px)); }
+
+.dm-overlay {
+  position: absolute; inset: 0; z-index: 950;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  backdrop-filter: blur(2px);
+  text-align: center; padding: 1rem; color: var(--text-secondary);
+}
+.dm-overlay p { margin: 0; font-size: 0.95rem; }
+.dm-overlay--soft { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+
+.dm-note { margin: 0.7rem 0 1.2rem; font-size: 0.78rem; color: var(--text-muted); }
+.dm-unknown { margin-bottom: 1.5rem; }
+.dm-unknown h3 { display: flex; align-items: center; gap: 0.4rem; }
+
+/* ---- markers ---- */
+.dm-pin-wrap, .dm-cluster-wrap { background: none; border: none; }
+.dm-pin {
+  display: block; position: relative; width: 30px; height: 30px; margin-top: 3px;
+  border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+  border: 2px solid #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+.dm-pin--online { background: #16a34a; }
+.dm-pin--offline { background: #dc2626; }
+.dm-pin-dot { position: absolute; inset: 7px; border-radius: 50%; background: #fff; }
+
+.dm-cluster {
+  display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%;
+  background: conic-gradient(#16a34a 0 var(--online), #dc2626 var(--online) 100%);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+.dm-cluster-count {
+  display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
+  background: #1e1b3a; color: #fff; font-size: 0.85rem; font-weight: 700;
+}
+
+/* ---- popup (always light, whatever the dashboard theme) ---- */
+.dm-map .leaflet-popup-content-wrapper { background: #fff; color: #1f2937; border-radius: 14px; }
+.dm-map .leaflet-popup-tip { background: #fff; }
+.dm-map .leaflet-popup-content { margin: 0.85rem 1rem; }
+.dm-popup { color: #1f2937; font-size: 0.8rem; line-height: 1.35; max-height: calc(clamp(380px, 64vh, 700px) - 120px); overflow-y: auto; overscroll-behavior: contain; }
+.dm-popup-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.55rem; }
+.dm-popup-title { font-size: 0.95rem; color: #111827; }
+.dm-status { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.15rem 0.55rem; border-radius: 999px; color: #fff; }
+.dm-status--online { background: #16a34a; }
+.dm-status--offline { background: #dc2626; }
+.dm-popup-list { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.8rem; margin: 0 0 0.6rem; }
+.dm-popup-list dt { color: #6b7280; margin: 0; }
+.dm-popup-list dd { margin: 0; color: #111827; word-break: break-word; text-align: right; }
+.dm-popup-note { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem; border-radius: 8px; background: #f3f4f6; color: #374151; font-size: 0.74rem; }
+.dm-popup-note--warn { background: #fef3c7; color: #92400e; }
+.dm-popup-btn { width: 100%; position: sticky; bottom: 0; }
+
+@media (max-width: 720px) {
+  .dm-field, .dm-field--grow { flex: 1 1 100%; }
+  .dm-filter-actions { width: 100%; }
+  .dm-map { height: clamp(320px, 58vh, 520px); }
+  .dm-popup { max-height: calc(clamp(320px, 58vh, 520px) - 120px); }
+  .dm-map-actions { top: 8px; right: 8px; flex-direction: column; }
+  .dm-legend { bottom: 22px; }
+}
