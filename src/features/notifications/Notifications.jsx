@@ -15,6 +15,7 @@ import {
 } from "./notificationService";
 import { formatDateTime } from "../../utils/dateFormat";
 import { markRequestsSeen } from "../../utils/requestsSeen";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 export function NotificationCenterView({ token, devices, organizationId }) {
   const [title, setTitle] = useState("");
@@ -183,7 +184,7 @@ export function NotificationCenterView({ token, devices, organizationId }) {
               </optgroup>
               <optgroup label="Devices">
                 {devices.map((d) => (
-                  <option key={`device-${d.id}`} value={`device:${d.device_uid}`}>{d.employee_name || d.device_uid}</option>
+                  <option key={`device-${d.id}`} value={`device:${d.device_uid}`}>{deviceDisplayName(d)}{d.employee_name ? ` (${d.employee_name})` : ""}</option>
                 ))}
               </optgroup>
             </select>
@@ -229,7 +230,7 @@ export function NotificationCenterView({ token, devices, organizationId }) {
               <tr key={n.id}>
                 <td>{n.title || n.message.slice(0, 40)}</td>
                 <td>{n.notification_type}</td>
-                <td>{n.target_device_uid || n.department_name || "Everyone"}</td>
+                <td>{n.target_device_name || n.target_device_uid || n.department_name || "Everyone"}</td>
                 <td>{n.priority}</td>
                 <td>{n.sent_by_name || "—"}</td>
                 <td>{n.status === "scheduled" ? `Scheduled: ${formatDateTime(n.scheduled_at)}` : n.sent_at ? formatDateTime(n.sent_at) : "—"}</td>

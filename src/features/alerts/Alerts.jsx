@@ -6,6 +6,7 @@ import { getAuditLogs } from "../audit/auditService";
 import { getCompliance } from "../compliance/complianceService";
 import { isDeviceOnline } from "../devices/deviceUtils";
 import { formatDateTime } from "../../utils/dateFormat";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 export function AlertsView({ devices, token, organizationId, onRefreshDevices }) {
   const [complianceRows, setComplianceRows] = useState([]);
@@ -37,7 +38,7 @@ export function AlertsView({ devices, token, organizationId, onRefreshDevices })
 
   // Device-level alerts (battery/offline/root) — straight from live device data
   devices.forEach((d) => {
-    const name = d.employee_name || d.device_uid;
+    const name = deviceDisplayName(d);
     if (d.battery_level != null && d.battery_level < 15) {
       alerts.push({
         key: `battery-${d.id}`, source: "Device",
@@ -69,7 +70,7 @@ export function AlertsView({ devices, token, organizationId, onRefreshDevices })
     if (r.compliance_status === "Policy Failed" || r.compliance_status === "Non-Compliant") {
       alerts.push({
         key: `compliance-${r.id}`, source: "Compliance",
-        title: `${r.compliance_status} — ${r.model || r.device_uid}`,
+        title: `${r.compliance_status} — ${deviceDisplayName(r)}`,
         desc: `Policy "${r.policy_name || "—"}" — ${r.compliance_status === "Policy Failed" ? "one or more commands failed to apply" : "device hasn't synced recently"}.`,
         time: r.last_seen ? formatDateTime(r.last_seen) : "Never",
       });

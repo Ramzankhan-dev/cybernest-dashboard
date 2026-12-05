@@ -7,6 +7,7 @@ import { getDevices } from "../devices/deviceService";
 import { isDeviceOnline } from "../devices/deviceUtils";
 import { InstallProgress } from "./InstallProgress";
 import { installApplication } from "./applicationService";
+import { deviceDisplayName, deviceMatches } from "../../utils/deviceName";
 
 export function InstallApkModal({ app, token, organizationId, onClose, showToast }) {
   const [devices, setDevices] = useState([]);
@@ -47,7 +48,7 @@ export function InstallApkModal({ app, token, organizationId, onClose, showToast
 
   const q = deviceSearch.trim().toLowerCase();
   const filteredDevices = devices.filter((d) =>
-    !q || [d.model, d.employee_name, d.device_uid].some((v) => v && String(v).toLowerCase().includes(q))
+    deviceMatches(d, q, [d.employee_name])
   );
 
   async function handleSubmit(e) {
@@ -85,7 +86,7 @@ export function InstallApkModal({ app, token, organizationId, onClose, showToast
           <label>Device</label>
           <input
             type="text"
-            placeholder="Search by model, employee or device ID…"
+            placeholder="Search by device name, employee or model…"
             value={deviceSearch}
             onChange={(e) => setDeviceSearch(e.target.value)}
             disabled={commandId !== null}
@@ -115,9 +116,9 @@ export function InstallApkModal({ app, token, organizationId, onClose, showToast
                     style={{ width: "auto", margin: 0 }}
                   />
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: "0.85rem" }}>{d.model || d.device_uid}</span>
+                    <span style={{ display: "block", fontSize: "0.85rem" }}>{deviceDisplayName(d)}</span>
                     <span style={{ display: "block", fontSize: "0.7rem", color: "var(--text-muted)" }}>
-                      {d.employee_name || "Unassigned"} · {d.device_uid}
+                      {d.employee_name || "Unassigned"}
                     </span>
                   </span>
                   <span className={`badge ${online ? "active" : "setup"}`}>{online ? "Online" : "Offline"}</span>

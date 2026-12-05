@@ -1,5 +1,5 @@
 // Modal: Pre-Approved Devices (Organization Admin only).
-// Company-owned phones registered before enrollment — manual entry or CSV.
+// Company-owned phones registered before enrollment — manual entry, CSV or Excel.
 // A QR code bound to one of them only enrolls a phone whose Serial Number
 // (and IMEI, if registered) matches.
 
@@ -11,10 +11,25 @@ import {
   deletePreApprovedDevice,
   getPreApprovedDevices,
   importPreApprovedCsv,
+  importPreApprovedRows,
 } from "./preApprovedService";
 
 const SAMPLE_CSV = "device_name,serial_number,imei\nCourier Phone 01,R58M12ABCDE,356938035643809\nReception Camon 20,CAMON20X1234,\n";
-const MAX_CSV_BYTES = 1024 * 1024;
+const MAX_FILE_BYTES = 1024 * 1024;
+const NAME_EXISTS = "This name already exists";
+const nameKey = (v) => String(v || "").trim().replace(/\s+/g, " ").toLowerCase();
+
+// Reads the first sheet of an .xlsx / .xls file into rows of cell values.
+// The spreadsheet library is loaded only when an Excel file is chosen.
+async function readExcelRows(file) {
+  const XLSX = await import("@e965/xlsx");
+  const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  if (!sheet) return [];
+  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: "" });
+  // Numbers (e.g. an IMEI typed as a number) are sent as plain digits, never 3.5E+14.
+  return rows.map((row) => row.map((cell) => (typeof cell === "number" && Number.isInteger(cell) ? cell.toFixed(0) : String(cell ?? ""))));
+}
 
 function downloadSampleCsv() {
   const url = URL.createObjectURL(new Blob([SAMPLE_CSV], { type: "text/csv" }));
@@ -59,6 +74,7 @@ export function PreApprovedDevicesModal({ token, onClose, showToast }) {
     const serial = form.serial_number.trim();
     const imei = form.imei.trim();
     if (!name) { setFormError("Device Name is required"); return; }
+    if (devices.some((d) => nameKey(d.device_name) === nameKey(name))) { setFormError(NAME_EXISTS); return; }
     if (!serial) { setFormError("Serial Number is required"); return; }
     if (imei && !/^\d{15}$/.test(imei)) { setFormError("IMEI must be 15 digits (or leave it empty)"); return; }
     setSaving(true);
@@ -75,10 +91,27 @@ export function PreApprovedDevicesModal({ token, onClose, showToast }) {
     }
   }
 
-  function handleCsvFile(file) {
+  async function handleCsvFile(file) {
     if (!file) return;
-    if (!/\.csv$/i.test(file.name)) { setImportResult({ error: "Please choose a .csv file" }); return; }
-    if (file.size > MAX_CSV_BYTES) { setImportResult({ error: "CSV file is too large (max 1 MB)" }); return; }
+    const isExcel = /\.(xlsx|xls)$/i.test(file.name);
+    if (!isExcel && !/\.csv$/i.test(file.name)) { setImportResult({ error: "Please choose a .csv, .xlsx or .xls file" }); return; }
+    if (file.size > MAX_FILE_BYTES) { setImportResult({ error: "File is too large (max 1 MB)" }); return; }
+    if (isExcel) {
+      setImporting(true);
+      setImportResult(null);
+      try {
+        const rows = await readExcelRows(file);
+        const data = await importPreApprovedRows(token, rows);
+        if (data.imported > 0) changed.current = true;
+        setImportResult({ ...data, fileName: file.name });
+        load();
+      } catch (err) {
+        setImportResult({ error: err.message || "Could not read the Excel file", fileName: file.name });
+      } finally {
+        setImporting(false);
+      }
+      return;
+    }
     const reader = new FileReader();
     reader.onload = async () => {
       setImporting(true);
@@ -151,7 +184,7 @@ export function PreApprovedDevicesModal({ token, onClose, showToast }) {
 
         <div style={{ borderTop: "1px solid var(--border)", margin: "1.2rem 0 0.8rem", paddingTop: "0.9rem" }}>
           <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: "0 0 0.5rem", fontWeight: 600 }}>
-            Bulk upload (CSV) — columns <span className="mono">device_name,serial_number,imei</span> (imei may be empty) ·{" "}
+            Bulk upload (CSV or Excel .xlsx / .xls) — columns <span className="mono">device_name,serial_number,imei</span> (imei may be empty; Device Name must be unique) ·{" "}
             <a href="#" onClick={(e) => { e.preventDefault(); downloadSampleCsv(); }}>Download sample</a>
           </p>
           <div
@@ -165,8 +198,8 @@ export function PreApprovedDevicesModal({ token, onClose, showToast }) {
               cursor: importing ? "default" : "pointer", fontSize: "0.82rem", color: "var(--text-muted)",
             }}
           >
-            {importing ? "Importing..." : "Drag & drop a .csv file here, or click to browse"}
-            <input ref={fileInput} type="file" accept=".csv,text/csv" style={{ display: "none" }}
+            {importing ? "Importing..." : "Drag & drop a .csv, .xlsx or .xls file here, or click to browse"}
+            <input ref={fileInput} type="file" accept=".csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style={{ display: "none" }}
               onChange={(e) => { handleCsvFile(e.target.files[0]); e.target.value = ""; }} />
           </div>
 

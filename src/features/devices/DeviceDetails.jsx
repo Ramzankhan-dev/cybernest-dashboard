@@ -14,6 +14,7 @@ import { LocationPanel } from "./DeviceLocation";
 import { enrollmentTypeLabel, isDeviceOnline } from "./deviceUtils";
 import { getDeviceRestrictions } from "./deviceService";
 import { formatDateTime } from "../../utils/dateFormat";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 // Commands tab toggles: one button per restriction that shows the action
 // for the current state (e.g. "Block camera" when allowed, "Unblock camera"
@@ -65,7 +66,7 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
     setSending(commandType);
     try {
       await sendCommand(token, device.device_uid, commandType, packageName);
-      onCommandSent(`${commandType} sent to ${userName || device.device_uid}`);
+      onCommandSent(`${commandType} sent to ${deviceDisplayName(device)}`);
       const toggle = TOGGLES.find((t) => t.on === commandType || t.off === commandType);
       if (toggle) setRestrictions((prev) => ({ ...prev, [toggle.key]: toggle.on === commandType }));
     } catch (err) {
@@ -77,13 +78,13 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
 
   async function handleWipe() {
     const confirmed = window.confirm(
-      `⚠️ This will PERMANENTLY ERASE all data on "${userName || device.device_uid}". This cannot be undone. Continue?`
+      `⚠️ This will PERMANENTLY ERASE all data on "${deviceDisplayName(device)}". This cannot be undone. Continue?`
     );
     if (!confirmed) return;
     setSending("wipe");
     try {
       await sendCommand(token, device.device_uid, "wipe");
-      onCommandSent(`Wipe command sent to ${userName || device.device_uid}`);
+      onCommandSent(`Wipe command sent to ${deviceDisplayName(device)}`);
     } catch (err) {
       onCommandSent(`Failed: ${err.message}`, true);
     } finally {
@@ -130,7 +131,7 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
     <section className="details-panel">
       <div className="history-header">
         <h2 style={{ border: "none", margin: 0 }}>
-          {userName || "Unassigned"} — <span className="mono">{device.device_uid}</span>
+          {deviceDisplayName(device)} — {userName || "Unassigned"}
         </h2>
         <button className="ghost-dark" onClick={onClose}>Close</button>
       </div>
@@ -151,6 +152,7 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
         <div>
           <div className="table-scroll"><table style={{ marginBottom: "1.2rem" }}>
             <tbody>
+              <tr><td><strong>Device Name</strong></td><td>{deviceDisplayName(device)}</td></tr>
               <tr><td><strong>Assigned User</strong></td><td>{userName || "Unassigned"}</td></tr>
               {device.assigned_employee_email && <tr><td><strong>User email</strong></td><td>{device.assigned_employee_email}</td></tr>}
               {device.assigned_employee_phone && <tr><td><strong>User phone</strong></td><td>{device.assigned_employee_phone}</td></tr>}

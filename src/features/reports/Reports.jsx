@@ -13,6 +13,7 @@ import { isDeviceOnline } from "../devices/deviceUtils";
 import { getEmployees } from "../employees/employeeService";
 import { ManagerCustomReportBuilder } from "./ManagerCustomReport";
 import { formatDateTime } from "../../utils/dateFormat";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 function ReportTable({ title, headers, rows, filenameBase }) {
   return (
@@ -75,19 +76,19 @@ export function ReportsView({ devices, policies, token, organizationId, onRefres
   // Security issues (same logic as the Alerts page)
   const securityRows = [];
   devices.forEach((d) => {
-    const name = d.employee_name || d.device_uid;
+    const name = deviceDisplayName(d);
     if (d.is_rooted) securityRows.push([name, "Root access detected", formatDateTime(d.last_seen)]);
     if (d.last_seen && !isDeviceOnline(d)) securityRows.push([name, "Device offline", formatDateTime(d.last_seen)]);
   });
 
-  const batteryRows = devices.filter((d) => d.battery_level != null).map((d) => [d.employee_name || "Unassigned", d.device_uid, d.battery_level]);
-  const avgBattery = batteryRows.length > 0 ? Math.round(batteryRows.reduce((sum, r) => sum + r[2], 0) / batteryRows.length) : "—";
+  const batteryRows = devices.filter((d) => d.battery_level != null).map((d) => [deviceDisplayName(d), d.employee_name || "Unassigned", d.device_uid, d.battery_level]);
+  const avgBattery = batteryRows.length > 0 ? Math.round(batteryRows.reduce((sum, r) => sum + r[3], 0) / batteryRows.length) : "—";
 
   const REPORTS = [
     {
       key: "inventory", title: "Device Inventory", description: "Every device with model, Android version and online status.",
-      headers: ["Employee", "Device UID", "Model", "Manufacturer", "Android", "IMEI", "Battery %", "Status"],
-      rows: devices.map((d) => [d.employee_name || "Unassigned", d.device_uid, d.model || "—", d.manufacturer || "—", d.android_version || "—", d.imei || "—", d.battery_level ?? "—", isDeviceOnline(d) ? "online" : "offline"]),
+      headers: ["Device Name", "Employee", "Device UID", "Model", "Manufacturer", "Android", "IMEI", "Battery %", "Status"],
+      rows: devices.map((d) => [deviceDisplayName(d), d.employee_name || "Unassigned", d.device_uid, d.model || "—", d.manufacturer || "—", d.android_version || "—", d.imei || "—", d.battery_level ?? "—", isDeviceOnline(d) ? "online" : "offline"]),
     },
     {
       key: "departments", title: "Department Usage", description: "Employees and devices per department.", orgOnly: true,
@@ -97,7 +98,7 @@ export function ReportsView({ devices, policies, token, organizationId, onRefres
     {
       key: "employees", title: "Employee Report", description: isManager ? "Employees of your department and their devices." : "All employees with department and device.",
       headers: ["Name", "Code", "Department", "Device", "Status"],
-      rows: employees.map((e) => [e.name, e.employee_code || "—", e.department_name, e.device_uid ? (e.model || e.device_uid) : "Unassigned", e.status]),
+      rows: employees.map((e) => [e.name, e.employee_code || "—", e.department_name, e.device_uid ? deviceDisplayName(e) : "Unassigned", e.status]),
     },
     {
       key: "policies", title: "Policy Report", description: "Restrictions configured in each policy.", orgOnly: true,
@@ -111,7 +112,7 @@ export function ReportsView({ devices, policies, token, organizationId, onRefres
     {
       key: "compliance", title: "Compliance Report", description: "Policy compliance status of every assigned device.",
       headers: ["Device", "Employee", "Department", "Policy", "Status", "Last Sync"],
-      rows: complianceRows.map((r) => [r.model || r.device_uid, r.assigned_employee_name || r.employee_name || "—", r.department_name || "—", r.policy_name || "—", r.compliance_status, r.last_seen ? formatDateTime(r.last_seen) : "Never"]),
+      rows: complianceRows.map((r) => [deviceDisplayName(r), r.assigned_employee_name || r.employee_name || "—", r.department_name || "—", r.policy_name || "—", r.compliance_status, r.last_seen ? formatDateTime(r.last_seen) : "Never"]),
     },
     {
       key: "applications", title: "Application Report", description: "Allowed / blocked apps with assigned and installed counts.", orgOnly: true,
@@ -124,17 +125,17 @@ export function ReportsView({ devices, policies, token, organizationId, onRefres
     },
     {
       key: "battery", title: "Battery Health", description: `Battery level of each device (average ${avgBattery}${avgBattery === "—" ? "" : "%"}).`,
-      headers: ["Employee", "Device UID", "Battery %"], rows: batteryRows,
+      headers: ["Device Name", "Employee", "Device UID", "Battery %"], rows: batteryRows,
     },
     {
       key: "storage", title: "Storage Report", description: "Used and total storage per device.",
-      headers: ["Employee", "Device UID", "Used GB", "Total GB"],
-      rows: devices.filter((d) => d.storage_used_gb != null).map((d) => [d.employee_name || "Unassigned", d.device_uid, d.storage_used_gb, d.storage_total_gb]),
+      headers: ["Device Name", "Employee", "Device UID", "Used GB", "Total GB"],
+      rows: devices.filter((d) => d.storage_used_gb != null).map((d) => [deviceDisplayName(d), d.employee_name || "Unassigned", d.device_uid, d.storage_used_gb, d.storage_total_gb]),
     },
     {
       key: "activity", title: isManager ? "Command Activity Report" : "Activity Report", description: "Commands issued to devices (filter by date).", dates: true,
       headers: ["Time", "Admin", "Command", "Device", "Status"],
-      rows: logs.map((l) => [formatDateTime(l.issued_at), l.admin_name || "System", l.command_type, l.employee_name || l.device_uid, l.status]),
+      rows: logs.map((l) => [formatDateTime(l.issued_at), l.admin_name || "System", l.command_type, deviceDisplayName(l), l.status]),
     },
   ].filter((r) => !(isManager && r.orgOnly));
 

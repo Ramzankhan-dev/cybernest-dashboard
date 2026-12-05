@@ -7,6 +7,7 @@ import { getDevices } from "../devices/deviceService";
 import { getAllOrganizations } from "../organizations/organizationService";
 import { cancelCommand, getActivityLogs, resendCommand, retryCommand, sendCommandMulti } from "./commandService";
 import { formatDateTime } from "../../utils/dateFormat";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 export function CommandCenterView({ token, organizationId, isSuperAdmin, showToast }) {
   const [tab, setTab] = useState("pending");
@@ -167,7 +168,7 @@ export function CommandCenterView({ token, organizationId, isSuperAdmin, showToa
               {devices.map((d) => (
                 <label key={d.id} style={{ display: "flex", alignItems: "center", gap: "0.3rem", fontSize: "0.8rem", border: "1px solid var(--line)", padding: "0.3rem 0.6rem", borderRadius: "5px" }}>
                   <input type="checkbox" checked={selectedDevices.includes(d.device_uid)} onChange={() => toggleDeviceSelect(d.device_uid)} />
-                  {d.model || d.device_uid} {d.assigned_employee_name ? `(${d.assigned_employee_name})` : ""}
+                  {deviceDisplayName(d)} {d.assigned_employee_name ? `(${d.assigned_employee_name})` : ""}
                   {d.department_name && <span style={{ color: "var(--teal)", fontSize: "0.7rem" }}> · {d.department_name}</span>}
                 </label>
               ))}
@@ -227,7 +228,7 @@ export function CommandCenterView({ token, organizationId, isSuperAdmin, showToa
               <tr key={c.id}>
                 <td className="mono">{c.id}</td>
                 <td>{c.command_type}{c.retry_of && <span style={{ color: "var(--text-muted)", fontSize: "0.7rem" }}> (retry)</span>}</td>
-                <td>{c.device_uid}</td>
+                <td>{deviceDisplayName(c)}</td>
                 <td>{c.employee_full_name || c.employee_name || "—"}</td>
                 <td>{c.admin_name || "System"}</td>
                 <td>{formatDateTime(c.issued_at)}</td>

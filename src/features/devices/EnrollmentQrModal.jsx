@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { IconX } from "../../components/icons";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 export function EnrollmentQrModal({ device, onClose }) {
   const [remaining, setRemaining] = useState("");
@@ -30,7 +31,7 @@ export function EnrollmentQrModal({ device, onClose }) {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ textAlign: "center" }}>
         <button type="button" className="modal-close" aria-label="Close dialog" title="Close" onClick={onClose}><IconX size={16} /></button>
-        <h3 style={{ marginTop: 0 }}>Enrollment QR</h3>
+        <h3 style={{ marginTop: 0 }}>Enrollment QR — {deviceDisplayName(device)}</h3>
         <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: "0 0 0.8rem" }}>
           Enrollment code: <span className="mono">{device.device_uid}</span>
         </p>

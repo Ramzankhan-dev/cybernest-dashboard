@@ -15,6 +15,7 @@ import {
   getInstallHistory,
 } from "./applicationService";
 import { formatDate, formatDateTime } from "../../utils/dateFormat";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 const TEMPLATE_LOCK_HINT = "Managed by your organization's Policy Template — only the Super Admin can change or remove it";
 
@@ -196,7 +197,7 @@ export function ApplicationsView({ token, organizationId, showToast }) {
             {installHistory.map((h) => (
               <tr key={h.id}>
                 <td>{h.app_name}{h.version_name ? ` (v${h.version_name})` : ""}</td>
-                <td>{h.device_model || h.device_uid}</td>
+                <td>{deviceDisplayName({ device_name: h.device_name, model: h.device_model, device_uid: h.device_uid })}</td>
                 <td>{h.installed_by_name || "—"}</td>
                 <td>{formatDateTime(h.installed_at)}</td>
               </tr>

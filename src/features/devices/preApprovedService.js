@@ -28,6 +28,11 @@ export function importPreApprovedCsv(token, csvText) {
   return request(token, "POST", "/api/pre-approved-devices/import", { csv: csvText });
 }
 
+// rows: spreadsheet rows read from an .xlsx / .xls file (first row = header)
+export function importPreApprovedRows(token, rows) {
+  return request(token, "POST", "/api/pre-approved-devices/import", { rows });
+}
+
 export function deletePreApprovedDevice(token, id) {
   return request(token, "DELETE", `/api/pre-approved-devices/${id}`);
 }

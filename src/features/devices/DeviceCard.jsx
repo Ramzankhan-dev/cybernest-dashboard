@@ -5,6 +5,7 @@ import { sendCommand } from "../commands/commandService";
 import { EnrollmentQrModal } from "./EnrollmentQrModal";
 import { removeDevice } from "./deviceService";
 import { enrollmentTypeLabel, isDeviceOnline } from "./deviceUtils";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 export function DeviceCard({ device, token, onView, onCommandSent, onRemoved, readOnly }) {
   const online = isDeviceOnline(device);
@@ -16,7 +17,7 @@ export function DeviceCard({ device, token, onView, onCommandSent, onRemoved, re
     setSending(cmd);
     try {
       await sendCommand(token, device.device_uid, cmd);
-      onCommandSent(`${cmd} sent to ${device.model || device.device_uid}`);
+      onCommandSent(`${cmd} sent to ${deviceDisplayName(device)}`);
       if (cmd === "lock") setIsLocked(true);
       if (cmd === "unlock") setIsLocked(false);
     } catch (err) {
@@ -27,7 +28,7 @@ export function DeviceCard({ device, token, onView, onCommandSent, onRemoved, re
   }
 
   async function handleRemove() {
-    if (!window.confirm(`Remove "${device.model || device.device_uid}"? This unenrolls it permanently.`)) return;
+    if (!window.confirm(`Remove "${deviceDisplayName(device)}"? This unenrolls it permanently.`)) return;
     try {
       await removeDevice(token, device.device_uid);
       onRemoved();
@@ -39,7 +40,7 @@ export function DeviceCard({ device, token, onView, onCommandSent, onRemoved, re
   return (
     <div className="report-card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h4 style={{ margin: 0 }}>{device.model || "Unknown model"}</h4>
+        <h4 style={{ margin: 0 }}>{deviceDisplayName(device)}</h4>
         <span className={`badge ${online ? "active" : "suspended"}`}>{online ? "ONLINE" : "OFFLINE"}</span>
       </div>
       <div className="table-scroll"><table style={{ marginTop: "0.6rem", marginBottom: "0.8rem" }}>

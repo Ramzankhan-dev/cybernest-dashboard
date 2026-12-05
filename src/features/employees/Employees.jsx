@@ -19,6 +19,7 @@ import {
   setEmployeeStatus,
   unassignEmployeeDevice,
 } from "./employeeService";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 export function EmployeesOrgCardsView({ token }) {
   const [orgs, setOrgs] = useState([]);
@@ -249,10 +250,10 @@ export function EmployeesView({ token, organizationId, onBack, user }) {
       department: availableDevices.filter((d) => d.department_id && String(d.department_id) === String(employee.department_id)),
     };
   }
-  const deviceLabel = (d) => `${d.device_uid}${d.model ? ` — ${d.model}` : ""}`;
+  const deviceLabel = (d) => deviceDisplayName(d);
 
   async function handleUnassignDevice(employee) {
-    if (!window.confirm(`Unassign ${employee.model || employee.device_uid} from ${employee.name}?`)) return;
+    if (!window.confirm(`Unassign ${deviceDisplayName(employee)} from ${employee.name}?`)) return;
     setActing(employee.id);
     setError("");
     try {
@@ -431,7 +432,7 @@ export function EmployeesView({ token, organizationId, onBack, user }) {
                     </select>
                   </td>
                 )}
-                <td>{e.device_uid ? `${e.model || e.device_uid}` : "Unassigned"}</td>
+                <td>{e.device_uid ? deviceDisplayName(e) : "Unassigned"}</td>
                 <td><span className={`badge ${e.status === "active" ? "active" : "suspended"}`}>{e.status}</span></td>
                 {!isSuperAdmin && (
                   <td className="actions">

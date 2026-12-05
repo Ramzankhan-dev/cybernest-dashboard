@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { KpiCard } from "../../components/common/KpiCard";
 import { forceSyncDevice, getCompliance, getComplianceSummary } from "./complianceService";
 import { formatDateTime } from "../../utils/dateFormat";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 export function ComplianceView({ token, organizationId, isSuperAdmin, showToast }) {
   const [rows, setRows] = useState([]);
@@ -98,7 +99,7 @@ export function ComplianceView({ token, organizationId, isSuperAdmin, showToast 
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td>{r.model || r.device_uid}</td>
+                <td>{deviceDisplayName(r)}</td>
                 <td>{r.assigned_employee_name || r.employee_name || "—"}</td>
                 <td>{r.department_name || "—"}</td>
                 <td>{r.policy_name || "—"}</td>

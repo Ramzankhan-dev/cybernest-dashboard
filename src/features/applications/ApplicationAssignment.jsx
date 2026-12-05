@@ -8,6 +8,7 @@ import { getDevices } from "../devices/deviceService";
 import { isDeviceOnline } from "../devices/deviceUtils";
 import { InstallProgress } from "./InstallProgress";
 import { assignApplication, getApplicationAssignments, unassignApplication } from "./applicationService";
+import { deviceDisplayName, deviceMatches } from "../../utils/deviceName";
 
 export function ApplicationAssignModal({ app, token, organizationId, onClose }) {
   const [tab, setTab] = useState("assign"); // "assign" | "assigned"
@@ -112,9 +113,9 @@ export function ApplicationAssignModal({ app, token, organizationId, onClose }) 
       <label key={key} style={{ display: "flex", alignItems: "center", gap: "0.6rem", padding: "0.45rem 0.7rem", borderBottom: "1px solid var(--border)", margin: 0, cursor: "pointer" }}>
         <input type="checkbox" checked={checked} onChange={onChange} style={{ width: "auto", margin: 0 }} />
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: "block", fontSize: "0.85rem" }}>{d.model || d.device_uid}</span>
+          <span style={{ display: "block", fontSize: "0.85rem" }}>{deviceDisplayName(d)}</span>
           <span style={{ display: "block", fontSize: "0.7rem", color: "var(--text-muted)" }}>
-            {d.employee_name || "Unassigned"} · {d.device_uid}
+            {d.employee_name || "Unassigned"}
           </span>
         </span>
         {extra}
@@ -124,7 +125,7 @@ export function ApplicationAssignModal({ app, token, organizationId, onClose }) 
   }
 
   const q = search.trim().toLowerCase();
-  const matches = (d) => !q || [d.model, d.employee_name, d.device_uid].some((v) => v && String(v).toLowerCase().includes(q));
+  const matches = (d) => deviceMatches(d, q, [d.employee_name]);
   const groups = selectedDepts.length > 0
     ? selectedDepts.map((id) => ({ key: id, name: (departments.find((d) => d.id === id) || {}).name || "Department", devices: (deptDevices[id] || []).filter(matches) }))
     : [{ key: "all", name: "All devices", devices: allDevices.filter(matches) }];
@@ -218,7 +219,7 @@ export function ApplicationAssignModal({ app, token, organizationId, onClose }) 
                     </div>
                     {g.rows.map((r) => renderDevice(
                       r.device_uid,
-                      { device_uid: r.device_uid, model: r.model, employee_name: r.employee_name },
+                      { device_uid: r.device_uid, device_name: r.device_name, model: r.model, employee_name: r.employee_name },
                       removeUids.includes(r.device_uid),
                       () => toggle(removeUids, setRemoveUids, r.device_uid),
                       <span className={`badge ${r.installed ? "active" : "setup"}`}>{r.installed ? "Installed" : "Not installed"}</span>

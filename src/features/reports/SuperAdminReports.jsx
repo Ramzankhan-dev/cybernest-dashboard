@@ -7,6 +7,7 @@ import { exportToCSV, exportToPDF } from "../../utils/exportUtils";
 import { getAllOrganizations } from "../organizations/organizationService";
 import { getCustomReportMeta, getPlatformReport, runCustomReport } from "./reportService";
 import { formatDateTime } from "../../utils/dateFormat";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 const fmtDate = (d) => {
   if (!d) return "—";
@@ -72,9 +73,9 @@ const REPORTS = [
     description: "Rooted, policy-failed and non-compliant devices across the platform.",
     sections: (d) => [{
       title: "Risky devices",
-      headers: ["Organization", "Device", "Model", "Employee", "Issue", "Compliance", "Battery %", "Last seen"],
+      headers: ["Organization", "Device Name", "Device UID", "Model", "Employee", "Issue", "Compliance", "Battery %", "Last seen"],
       rows: arr(d.rows).map((r) => [
-        r.organization, r.device_uid, dash(r.model), dash(r.employee_name),
+        r.organization, deviceDisplayName(r), r.device_uid, dash(r.model), dash(r.employee_name),
         [r.is_rooted ? "Rooted" : null, ["Policy Failed", "Non-Compliant"].includes(r.compliance_status) ? r.compliance_status : null].filter(Boolean).join(" + "),
         r.compliance_status, dash(r.battery_level), fmtDate(r.last_seen),
       ]),
@@ -144,8 +145,8 @@ const REPORTS = [
     sections: (d) => [
       {
         title: `Devices with no heartbeat for ${d.days}+ days`,
-        headers: ["Organization", "Device", "Model", "Employee", "Last heartbeat", "Days inactive"],
-        rows: arr(d.devices).map((r) => [r.organization, r.device_uid, dash(r.model), dash(r.employee_name), r.last_seen ? fmtDate(r.last_seen) : "Never", r.days_inactive ?? "Never"]),
+        headers: ["Organization", "Device Name", "Device UID", "Model", "Employee", "Last heartbeat", "Days inactive"],
+        rows: arr(d.devices).map((r) => [r.organization, deviceDisplayName(r), r.device_uid, dash(r.model), dash(r.employee_name), r.last_seen ? fmtDate(r.last_seen) : "Never", r.days_inactive ?? "Never"]),
       },
       {
         title: `Organizations with no heartbeat for ${d.days}+ days`,

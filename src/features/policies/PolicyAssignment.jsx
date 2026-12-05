@@ -5,6 +5,7 @@ import { IconX } from "../../components/icons";
 import { getDepartments } from "../departments/departmentService";
 import { getDevices } from "../devices/deviceService";
 import { assignPolicy, assignPolicyToDepartment } from "./policyService";
+import { deviceDisplayName } from "../../utils/deviceName";
 
 export function PolicyAssignModal({ policy, token, onClose, showToast }) {
   const [mode, setMode] = useState("device"); // device | department
@@ -59,7 +60,7 @@ export function PolicyAssignModal({ policy, token, onClose, showToast }) {
                 <option value="">Select device…</option>
                 {devices.map((d) => (
                   <option key={d.id} value={d.device_uid}>
-                    {d.model || d.device_uid} — {d.assigned_employee_name || d.employee_name || "Unassigned"}
+                    {deviceDisplayName(d)} — {d.assigned_employee_name || d.employee_name || "Unassigned"}
                   </option>
                 ))}
               </select>
