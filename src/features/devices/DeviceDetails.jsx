@@ -213,7 +213,7 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
                   {currentPolicy.camera_blocked && "Camera "}
                   {currentPolicy.bluetooth_blocked && "Bluetooth "}
                   {currentPolicy.wifi_restricted && "Wi-Fi "}
-                  {currentPolicy.mobile_data_blocked && "Mobile data "}
+                  {currentPolicy.mobile_data_blocked && "Mobile data always on "}
                   {currentPolicy.usb_transfer_blocked && "USB "}
                   {currentPolicy.kiosk_mode && "Kiosk "}
                 </span>
@@ -233,7 +233,7 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
                         {p.camera_blocked && "Camera "}
                         {p.bluetooth_blocked && "Bluetooth "}
                         {p.wifi_restricted && "Wi-Fi "}
-                        {p.mobile_data_blocked && "Mobile data "}
+                        {p.mobile_data_blocked && "Mobile data always on "}
                         {p.usb_transfer_blocked && "USB "}
                         {p.kiosk_mode && "Kiosk "}
                       </span>
@@ -277,7 +277,7 @@ export function DeviceDetailsView({ device, token, policies, onCommandSent, onCl
                       {p.camera_blocked && "Camera "}
                       {p.bluetooth_blocked && "Bluetooth "}
                       {p.wifi_restricted && "Wi-Fi "}
-                      {p.mobile_data_blocked && "Mobile data "}
+                      {p.mobile_data_blocked && "Mobile data always on "}
                       {p.usb_transfer_blocked && "USB "}
                       {p.kiosk_mode && "Kiosk "}
                       {p.working_hours_start && p.working_hours_end && `${p.working_hours_start.slice(0,5)}–${p.working_hours_end.slice(0,5)}`}

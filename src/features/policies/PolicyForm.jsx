@@ -78,7 +78,7 @@ export function PolicyFormModal({ initial, token, organizationId, onClose, onSav
             {checkbox("camera_blocked", "Camera")}
             {checkbox("bluetooth_blocked", "Bluetooth")}
             {checkbox("wifi_restricted", "Wi-Fi config")}
-            {checkbox("mobile_data_blocked", "Mobile data")}
+            {checkbox("mobile_data_blocked", "Mobile data (always on)")}
             {checkbox("usb_transfer_blocked", "USB file transfer")}
             {checkbox("screenshot_blocked", "Screenshot")}
             {checkbox("usb_debugging_blocked", "USB debugging")}
